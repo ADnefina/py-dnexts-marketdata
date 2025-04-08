@@ -1,0 +1,140 @@
+import random
+from typing import List, Optional
+import ccxt
+import pandas as pd
+import time
+
+from models import PriceItem
+from services import PriceService
+from utils import DatetimeUtil
+
+#
+#   class BinanceDownloader
+#
+class BinanceDownloader:
+    def __init__(self):
+
+        #   初始化 PriceService
+        self.priceService = PriceService()
+
+        # 交易所名称
+        self.exchange = "binance"
+
+        # 连接 Binance
+        self.binance = ccxt.binance({
+            #   30秒超时
+            'timeout': 30000,
+
+            #   自动限制请求频率，防止触发交易所的限速机制
+            'enableRateLimit': True
+        })
+        self.defaultSince = self.binance.parse8601( "2017-01-01T00:00:00Z" )
+
+
+    #   start
+    def start( self ):
+        #   所有支持的交易所
+        print( ccxt.exchanges )
+
+        #
+        self.fetchAllSymbols( "BTC/USDT", "1d", 0, 1000 )
+
+
+    #
+    #   下载所有交易对的历史数据
+    #
+    #   @param symbol       交易对      "BTC/USDT"
+    #   @param timeframe    K 线类型    "1d"
+    #   @param since        开始时间    0
+    #   @param limit        最大返回条数 1000
+    #
+    def fetchAllSymbols( self, symbol, timeframe = '1d', since = 0, limit = 1000 ):
+        all_ohlcv = []
+
+        if 0 == since:
+            priceObj = self.priceService.getLatestPrice( symbol, self.exchange, timeframe )
+            if priceObj:
+                since = priceObj.timestamp
+            else:
+                since = self.defaultSince
+
+        if 0 == since:
+            raise RuntimeError( "fetchAllSymbols :: invalid since" )
+
+        #   递归下载所有数据
+        while True:
+            try :
+                ohlcv = self.fetchSymbols( symbol, timeframe, since, limit )
+                if not ohlcv:
+                    print( "fetchAllSymbols :: ✅ download complete" )
+                    break
+
+                #   print( f"ohlcv: {ohlcv}\n\n" )
+                all_ohlcv.extend( ohlcv )
+
+                #   保存到数据库
+                for ohlcv_item in ohlcv:
+                    priceItem = PriceItem( 
+                        symbol = symbol, 
+                        exchange = self.exchange,
+                        timeframe = timeframe, 
+                        timestamp = ohlcv_item[ 0 ],
+                        open = ohlcv_item[ 1 ], 
+                        high = ohlcv_item[ 2 ], 
+                        low = ohlcv_item[ 3 ], 
+                        close = ohlcv_item[ 4 ], 
+                        volume = ohlcv_item[ 5 ] 
+                    )
+                    self.priceService.addPrice( priceItem )
+                    priceDatetime = DatetimeUtil.formatTimestamp( priceItem.timestamp )
+                    print( f"[{ priceDatetime }] timestamp : { priceItem.timestamp }, timeframe : { priceItem.timeframe }, symbol : { priceItem.symbol }, open : { priceItem.open}, close : { priceItem.close }" )
+
+                #   更新新的开始时间
+                since = ohlcv[ -1 ][ 0 ]
+
+                #   检查是否已经到了当前时间附近（加一个 buffer，比如一天）
+                if since >= self.binance.milliseconds() - 24 * 60 * 60 * 1000:
+                    print( "fetchAllSymbols :: 🦄 Reached recent data, done." )
+                    break
+
+                #   避免 API 频率限制
+                time.sleep( self.binance.rateLimit / 1000 )
+                time.sleep( random.uniform(3, 9) )
+
+            except Exception as e:
+                print( f"fetchAllSymbols :: ❌ exception {e}" )
+
+        return all_ohlcv
+
+
+    #   下载指定交易对的历史数据
+    def fetchSymbols( 
+            self, 
+            symbol, 
+            timeframe = '1d', 
+            since = 0, 
+            limit = 1000 
+    ) -> Optional[ List[list] ]:
+
+        if 0 == since:
+            print( "fetchSymbols :: invalid since" )
+            return None
+
+
+
+        try :
+            return self.binance.fetch_ohlcv( symbol, timeframe, since, limit )
+        except Exception as e:
+            print( f"fetchSymbols :: exception : {e}" )
+            return None
+
+
+    #   保存数据到 CSV 文件
+    def saveToCsv( self, all_ohlcv ):
+        # 转换为 DataFrame
+        df = pd.DataFrame(all_ohlcv, columns=['timestamp', 'open', 'high', 'low', 'close', 'volume'])
+        df["timestamp"] = pd.to_datetime(df["timestamp"], unit='ms')
+
+        # 保存为 CSV
+        df.to_csv("binance_btc_historical_data.csv", index=False)
+        print("数据下载完成，已保存为 binance_btc_historical_data.csv")
