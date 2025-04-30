@@ -1,42 +1,48 @@
 import math
 import re
 
+
 class ConvertUtil:
 
     @staticmethod
-    def toFloat( value, default = math.nan ):
+    def toString(value: any, defaultVal: str = "") -> str:
+        try:
+            return str(value)
+        except Exception:
+            return defaultVal
+
+    @staticmethod
+    def toFloat(value, default=math.nan) -> float:
         """
         尝试将任意值转换为 float。
         清除多余空格、货币符号等，如果转换失败返回默认值。
         """
         if isinstance(value, str):
             value = value.strip()
-            value = re.sub(r'[^\d\.\-]', '', value)  # 只保留数字、小数点、负号
+            value = re.sub(r"[^\d\.\-]", "", value)  # 只保留数字、小数点、负号
 
         try:
             return float(value)
         except (ValueError, TypeError):
             return default
 
-
     @staticmethod
-    def toInt( value, default = 0 ):
+    def toInt(value, default=0) -> int:
         """
         尝试将任意值转换为 int。
         清除多余空格、货币符号等，如果转换失败返回默认值。
         """
         if isinstance(value, str):
             value = value.strip()
-            value = re.sub(r'[^\d\.\-]', '', value)
+            value = re.sub(r"[^\d\.\-]", "", value)
 
         try:
             return int(float(value))  # 先转成 float 再转 int（处理 '100.5'）
         except (ValueError, TypeError):
             return default
 
-
     @staticmethod
-    def toBool( value, default = False ):
+    def toBool(value, default=False) -> bool:
         """
         将各种值转换为布尔值。
         支持字符串、数字、None 等，默认值可设定。
