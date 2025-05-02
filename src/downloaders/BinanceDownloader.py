@@ -4,6 +4,7 @@ import ccxt
 import pandas as pd
 import time
 
+from downloaders import AbsDownloader
 from models import PriceItem
 from services import PriceService
 from utils import DatetimeUtil, YmlConfigUtil
@@ -12,7 +13,7 @@ from utils import DatetimeUtil, YmlConfigUtil
 #
 #   class BinanceDownloader
 #
-class BinanceDownloader:
+class BinanceDownloader(AbsDownloader):
     def __init__(self):
 
         #   初始化 PriceService
@@ -50,10 +51,25 @@ class BinanceDownloader:
                 symbol=symbol, timeframe=timeframe, since=since, limit=limit
             )
 
+            print(f"⚡️ 正在验证 {symbol} {timeframe}, {since}, {limit} 数据完整性...")
+            missing = self.priceService.validateDataIntegrity(
+                symbol=symbol,
+                exchange=self.exchange,
+                timeframe=timeframe,
+            )
+            if missing:
+                print(f"⚠️ 缺失数据：{missing}")
+
         #
         # self.fetchAllSymbols(symbol="BTC/USDT", timeframe="1d", since=0, limit=1000)
         # self.fetchAllSymbols(symbol="BTC/USDT", timeframe="4h", since=0, limit=1000)
         # self.fetchAllSymbols(symbol="BTC/USDT", timeframe="1h", since=0, limit=1000)
+
+    def stop(self):
+        pass
+
+    def validate(self):
+        pass
 
     #
     #   下载所有交易对的历史数据

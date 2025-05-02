@@ -24,6 +24,14 @@ class DatetimeUtil:
         return formatted
 
     #
+    #   是否是有效的 timeframe，例如：'1D', '4h', '30m', '1W', '1M'
+    #
+    @staticmethod
+    def isValidTimeframe(timeframe: str):
+        ms = DatetimeUtil.stringTimeToMilliseconds(timeframe)
+        return ms > 0
+
+    #
     #   将类似 '1D', '4h', '30m', '1W', '1M' 等时间字符串转换为毫秒数
     #   支持单位：s, m, h, d
     #
