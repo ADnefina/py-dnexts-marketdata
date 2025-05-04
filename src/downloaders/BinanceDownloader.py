@@ -1,13 +1,15 @@
+from datetime import datetime
 import random
 from typing import List, Optional
 import ccxt
 import pandas as pd
 import time
+import pydash as _
 
 from downloaders import AbsDownloader
 from models import PriceItem
 from services import PriceService
-from utils import DatetimeUtil, YmlConfigUtil
+from utils import ConvertUtil, DatetimeUtil, YmlConfigUtil
 
 
 #
@@ -57,8 +59,16 @@ class BinanceDownloader(AbsDownloader):
                 exchange=self.exchange,
                 timeframe=timeframe,
             )
-            if missing:
+            if not missing:
+                print(f"✅ 数据完整性校验通过")
+            else:
                 print(f"⚠️ 缺失数据：{missing}")
+                print(f"🌀 重新下载 {symbol} {timeframe}, {since}, {limit} 数据...")
+                self.fetchAllMissing(
+                    missing=missing, symbol=symbol, timeframe=timeframe
+                )
+
+            print("")
 
         #
         # self.fetchAllSymbols(symbol="BTC/USDT", timeframe="1d", since=0, limit=1000)
@@ -105,25 +115,6 @@ class BinanceDownloader(AbsDownloader):
                 #   print( f"ohlcv: {ohlcv}\n\n" )
                 all_ohlcv.extend(ohlcv)
 
-                #   保存到数据库
-                for ohlcv_item in ohlcv:
-                    priceItem = PriceItem(
-                        symbol=symbol,
-                        exchange=self.exchange,
-                        timeframe=timeframe,
-                        timestamp=ohlcv_item[0],
-                        open=ohlcv_item[1],
-                        high=ohlcv_item[2],
-                        low=ohlcv_item[3],
-                        close=ohlcv_item[4],
-                        volume=ohlcv_item[5],
-                    )
-                    self.priceService.addPrice(priceItem)
-                    priceDatetime = DatetimeUtil.formatTimestamp(priceItem.timestamp)
-                    print(
-                        f"[{ priceDatetime }] timestamp : { priceItem.timestamp }, timeframe : { priceItem.timeframe }, symbol : { priceItem.symbol }, open : { priceItem.open}, close : { priceItem.close }"
-                    )
-
                 #   更新新的开始时间
                 since = ohlcv[-1][0]
 
@@ -144,7 +135,33 @@ class BinanceDownloader(AbsDownloader):
         # self.save1dToCsv(all_ohlcv)
         return all_ohlcv
 
+    #
+    #   下载遗失的数据
+    #
+    def fetchAllMissing(self, missing, symbol: str, timeframe: str):
+        if not isinstance(missing, list) or 0 == len(missing):
+            return
+        if not DatetimeUtil.isValidTimeframe(timeframe):
+            return
+
+        #   loop
+        for dt in missing:
+            if not isinstance(dt, int) or dt <= 0:
+                continue
+
+            #   下载遗失的数据
+            since = ConvertUtil.toInt(dt, 0) * 1000
+            since = DatetimeUtil.alignTimestamp(timestamp=since, timeframe=timeframe)
+            ohlcv = self.fetchSymbols(
+                symbol=symbol, timeframe=timeframe, since=since, limit=1
+            )
+            print(
+                f"🦄 fetchAllMissing fetch symbol={symbol},timeframe={timeframe},since={since} :: {ohlcv}"
+            )
+
+    #
     #   下载指定交易对的历史数据
+    #
     def fetchSymbols(
         self, symbol, timeframe="1d", since=0, limit=1000
     ) -> Optional[List[list]]:
@@ -154,7 +171,30 @@ class BinanceDownloader(AbsDownloader):
             return None
 
         try:
-            return self.binance.fetch_ohlcv(symbol, timeframe, since, limit)
+            #   下载
+            ohlcv = self.binance.fetch_ohlcv(symbol, timeframe, since, limit)
+
+            #   保存到数据库
+            for ohlcv_item in ohlcv:
+                priceItem = PriceItem(
+                    symbol=symbol,
+                    exchange=self.exchange,
+                    timeframe=timeframe,
+                    timestamp=ohlcv_item[0],
+                    open=ohlcv_item[1],
+                    high=ohlcv_item[2],
+                    low=ohlcv_item[3],
+                    close=ohlcv_item[4],
+                    volume=ohlcv_item[5],
+                )
+                self.priceService.addPrice(priceItem)
+                priceDatetime = DatetimeUtil.formatTimestamp(priceItem.timestamp)
+                print(
+                    f"[{ priceDatetime }] timestamp : { priceItem.timestamp }, timeframe : { priceItem.timeframe }, symbol : { priceItem.symbol }, open : { priceItem.open}, close : { priceItem.close }"
+                )
+
+            return ohlcv
+
         except Exception as e:
             print(f"fetchSymbols :: exception : {e}")
             return None

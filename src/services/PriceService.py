@@ -19,6 +19,9 @@ class PriceService:
     #   add price
     def addPrice(self, price: PriceItem) -> bool:
 
+        if price is None or not isinstance(price, PriceItem):
+            raise ValueError(f"PriceService.addPrice :: invalid price: {price}")
+
         #   check if the item already exists
         existedItem = self.getPriceItem(
             price.symbol, price.exchange, price.timeframe, price.timestamp
@@ -31,9 +34,9 @@ class PriceService:
 
         #    创建新价格对象
         newPrice = Prices()
-        newPrice.symbol = price.symbol
-        newPrice.exchange = price.exchange
-        newPrice.timeframe = price.timeframe
+        newPrice.symbol = price.symbol.strip().lower()
+        newPrice.exchange = price.exchange.strip().lower()
+        newPrice.timeframe = price.timeframe.strip().lower()
         newPrice.timestamp = price.timestamp
         newPrice.open = price.open
         newPrice.high = price.high
@@ -55,6 +58,19 @@ class PriceService:
         self, symbol: str, exchange: str, timeframe: str, timestamp: int
     ) -> Optional[Prices]:
 
+        if not _.is_string(symbol) or _.is_empty(symbol):
+            raise ValueError(f"PriceService.getPriceItem :: invalid symbol: {symbol}")
+
+        if not _.is_string(exchange) or _.is_empty(exchange):
+            raise ValueError(
+                f"PriceService.getPriceItem :: invalid exchange: {exchange}"
+            )
+
+        if not DatetimeUtil.isValidTimeframe(timeframe):
+            raise ValueError(
+                f"PriceService.getPriceItem :: invalid timeframe: {timeframe}"
+            )
+
         #   获取数据库会话
         session = getSession()
 
@@ -62,9 +78,9 @@ class PriceService:
         stmt = (
             select(Prices)
             .where(
-                Prices.symbol == symbol,
-                Prices.exchange == exchange,
-                Prices.timeframe == timeframe,
+                Prices.symbol == symbol.strip().lower(),
+                Prices.exchange == exchange.strip().lower(),
+                Prices.timeframe == timeframe.strip().lower(),
                 Prices.timestamp == timestamp,
             )
             .order_by(Prices.timestamp.desc())
@@ -93,6 +109,20 @@ class PriceService:
         pageSize: int = 100,
     ) -> List[Prices]:
 
+        if not _.is_string(symbol) or _.is_empty(symbol):
+            raise ValueError(f"PriceService.getPriceList :: invalid symbol: {symbol}")
+
+        if not _.is_string(exchange) or _.is_empty(exchange):
+            raise ValueError(
+                f"PriceService.getPriceList :: invalid exchange: {exchange}"
+            )
+
+        if not DatetimeUtil.isValidTimeframe(timeframe):
+            raise ValueError(
+                f"PriceService.getPriceList :: invalid timeframe: {timeframe}"
+            )
+
+        #
         offset = (page - 1) * pageSize
 
         #   获取数据库会话
@@ -102,9 +132,9 @@ class PriceService:
         stmt = (
             select(Prices)
             .where(
-                Prices.symbol == symbol,
-                Prices.exchange == exchange,
-                Prices.timeframe == timeframe,
+                Prices.symbol == symbol.strip().lower(),
+                Prices.exchange == exchange.strip().lower(),
+                Prices.timeframe == timeframe.strip().lower(),
             )
             .order_by(Prices.timestamp.desc())  # 可以根据需求改成升序
             .offset(offset)
@@ -125,6 +155,19 @@ class PriceService:
         self, symbol: str, exchange: str, timeframe: str
     ) -> Optional[Prices]:
 
+        if not _.is_string(symbol) or _.is_empty(symbol):
+            raise ValueError(f"PriceService.getLatestPrice :: invalid symbol: {symbol}")
+
+        if not _.is_string(exchange) or _.is_empty(exchange):
+            raise ValueError(
+                f"PriceService.getLatestPrice :: invalid exchange: {exchange}"
+            )
+
+        if not DatetimeUtil.isValidTimeframe(timeframe):
+            raise ValueError(
+                f"PriceService.getLatestPrice :: invalid timeframe: {timeframe}"
+            )
+
         #   获取数据库会话
         session = getSession()
 
@@ -132,9 +175,9 @@ class PriceService:
         stmt = (
             select(Prices)
             .where(
-                Prices.symbol == symbol,
-                Prices.exchange == exchange,
-                Prices.timeframe == timeframe,
+                Prices.symbol == symbol.strip().lower(),
+                Prices.exchange == exchange.strip().lower(),
+                Prices.timeframe == timeframe.strip().lower(),
             )
             .order_by(Prices.timestamp.desc())
             .limit(1)
@@ -154,12 +197,33 @@ class PriceService:
     def getTimeRange(
         self, symbol: str, exchange: str, timeframe: str
     ) -> Optional[Tuple[int, int]]:
+
+        if not _.is_string(symbol) or _.is_empty(symbol):
+            raise ValueError(f"PriceService.getTimeRange :: invalid symbol: {symbol}")
+
+        if not _.is_string(exchange) or _.is_empty(exchange):
+            raise ValueError(
+                f"PriceService.getTimeRange :: invalid exchange: {exchange}"
+            )
+
+        if not DatetimeUtil.isValidTimeframe(timeframe):
+            raise ValueError(
+                f"PriceService.getTimeRange :: invalid timeframe: {timeframe}"
+            )
+
         #   获取数据库会话
         session = getSession()
 
         # 假设你已有一个 SQLAlchemy Session 对象 session
-        stmt = select(func.min(Prices.timestamp), func.max(Prices.timestamp))
+        stmt = select(func.min(Prices.timestamp), func.max(Prices.timestamp)).where(
+            Prices.symbol == symbol.strip().lower(),
+            Prices.exchange == exchange.strip().lower(),
+            Prices.timeframe == timeframe.strip().lower(),
+        )
         result = session.execute(stmt).one_or_none()
+
+        #   关闭会话
+        session.close()
 
         #   情况 1：result 本身为 None（极端情况）
         if result is None:
@@ -172,9 +236,6 @@ class PriceService:
         if minTimestamp is None or maxTimestamp is None:
             return None
 
-        #   关闭会话
-        session.close()
-
         #   返回查询结果
         return (minTimestamp, maxTimestamp)
 
@@ -185,54 +246,34 @@ class PriceService:
         self, symbol: str, exchange: str, timeframe: str
     ) -> List[int]:
 
+        if not _.is_string(symbol) or _.is_empty(symbol):
+            raise ValueError(
+                f"PriceService.validateDataIntegrity :: invalid symbol: {symbol}"
+            )
+
+        if not _.is_string(exchange) or _.is_empty(exchange):
+            raise ValueError(
+                f"PriceService.validateDataIntegrity :: invalid exchange: {exchange}"
+            )
+
         if not DatetimeUtil.isValidTimeframe(timeframe):
             raise ValueError(
                 f"PriceService.validateDataIntegrity :: invalid timeframe: {timeframe}"
             )
 
+        #
         timeRange = self.getTimeRange(symbol, exchange, timeframe)
         if timeRange is None:
             return []
 
         startTime, endTime = timeRange
-        if (
-            not _.is_number(startTime)
-            or not _.is_number(endTime)
-            or startTime >= endTime
-        ):
+        if not _.is_number(startTime) or not _.is_number(endTime):
+            return []
+        if startTime >= endTime:
             return []
 
         #   获取数据库会话
         session = getSession()
-
-        #   构造查询语句
-        stmt = (
-            select(Prices)
-            .where(
-                Prices.symbol == symbol,
-                Prices.exchange == exchange,
-                Prices.timeframe == timeframe,
-            )
-            .order_by(Prices.timestamp.asc())
-        )
-
-        #   执行查询语句
-        result = session.execute(stmt).scalars().all()
-
-        #   关闭会话
-        session.close()
-
-        #   如果数据库中没有数据，则返回空列表（表示没有缺失值）
-        if not result:
-            return []
-
-        #
-        actualTimes = pd.to_datetime(
-            [row.timestamp for row in result], unit="ms", utc=True
-        )
-
-        # 对齐到最近的间隔点（可选）
-        # actual_times = actual_times.round(timeframe)
 
         #   构造期望的时间序列
         utcStartDatetime = pd.to_datetime(startTime, unit="ms", utc=True)
@@ -241,7 +282,30 @@ class PriceService:
             start=utcStartDatetime, end=utcEndDatetime, freq=timeframe
         )
 
-        # 找出缺失点
-        missing = sorted(set(expectedTimes) - set(actualTimes))
+        #   定义缺失的 timestamp 列表
+        missing: List[int] = []
+        symbol = symbol.strip().lower()
+        exchange = exchange.strip().lower()
+        timeframe = timeframe.strip().lower()
+        for ts in expectedTimes:
+            ts = ts.timestamp() * 1000
+            ts = DatetimeUtil.alignTimestamp(timestamp=ts, timeframe=timeframe)
+            stmt = (
+                select(Prices)
+                .where(
+                    Prices.symbol == symbol,
+                    Prices.exchange == exchange,
+                    Prices.timeframe == timeframe,
+                    Prices.timestamp == ts,
+                )
+                .limit(1)
+            )
+            result = session.execute(stmt).scalars().first()
+            if None == result:
+                #   数据库中没有查到，说明缺失期待的ts
+                missing.append(ts)
+
+        #   关闭会话
+        session.close()
 
         return missing
