@@ -1,1 +1,1 @@
-from .PriceService import PriceService
+from .PgPriceService import PgPriceService

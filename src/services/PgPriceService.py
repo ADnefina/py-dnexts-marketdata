@@ -12,7 +12,7 @@ import pydash as _
 from utils import DatetimeUtil
 
 
-class PriceService:
+class PgPriceService:
     def __init__(self):
         self.session = getSession()
 

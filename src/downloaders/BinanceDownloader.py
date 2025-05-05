@@ -8,7 +8,7 @@ import pydash as _
 
 from downloaders import AbsDownloader
 from models import PriceItem
-from services import PriceService
+from services import PgPriceService
 from utils import ConvertUtil, DatetimeUtil, YmlConfigUtil
 
 
@@ -19,7 +19,7 @@ class BinanceDownloader(AbsDownloader):
     def __init__(self):
 
         #   初始化 PriceService
-        self.priceService = PriceService()
+        self.priceService = PgPriceService()
 
         # 交易所名称
         self.exchange = "binance"
