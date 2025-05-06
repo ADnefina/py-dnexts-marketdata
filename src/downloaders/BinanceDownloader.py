@@ -211,11 +211,11 @@ class BinanceDownloader(AbsDownloader):
             row.pop()
 
         #   转换为 DataFrame
-        #   Date,Open,High,Low,Close
-        # df = pd.DataFrame(all_ohlcv, columns=['Date', 'Open', 'High', 'Low', 'Close', 'Volume'])
-        df = pd.DataFrame(all_ohlcv, columns=["Date", "Open", "High", "Low", "Close"])
-        # df["Date"] = pd.to_datetime(df["Date"], unit='ms')
-        # df["Date"] = DatetimeUtil.formatTimestamp( df["Date"], 'Asia/Shanghai', '%Y-%m-%d' )
+        #   date,open,high,low,close
+        # df = pd.DataFrame(all_ohlcv, columns=['date', 'open', 'high', 'low', 'close', 'volume'])
+        df = pd.DataFrame(all_ohlcv, columns=["date", "open", "high", "low", "close"])
+        # df["date"] = pd.to_datetime(df["date"], unit='ms')
+        # df["date"] = DatetimeUtil.formatTimestamp( df["date"], 'Asia/Shanghai', '%Y-%m-%d' )
 
         # 保存为 CSV
         df.to_csv("btc-usdt_1d.csv", index=False)
