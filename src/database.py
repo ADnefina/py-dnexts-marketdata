@@ -26,14 +26,14 @@ engine = create_engine(
 
 
 #       创建 Session 类
-Session = sessionmaker(bind=engine)
+SessionLocal = sessionmaker(bind=engine)
 
 
 def getSession():
     """
     返回一个新的 session 实例，确保每次请求一个新的连接。
     """
-    return Session()
+    return SessionLocal()
 
 
 def initDb():
