@@ -1,6 +1,6 @@
 import os
 import yaml
-from utils import ConvertUtil
+from utils.ConvertUtil import ConvertUtil
 import pydash as _
 
 
