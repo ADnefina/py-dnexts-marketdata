@@ -49,12 +49,12 @@ class BinanceDownloader(AbsDownloader):
             limit = pair["limit"]
 
             print(f"⚡️ 开始下载 {symbol} {timeframe}, {since}, {limit} 数据...")
-            self.fetchAllSymbols(
+            self.fetch_all_symbols(
                 symbol=symbol, timeframe=timeframe, since=since, limit=limit
             )
 
             print(f"⚡️ 正在验证 {symbol} {timeframe}, {since}, {limit} 数据完整性...")
-            missing = self.priceService.validateDataIntegrity(
+            missing = self.priceService.validate_data_integrity(
                 symbol=symbol,
                 exchange=self.exchange,
                 timeframe=timeframe,
@@ -64,16 +64,16 @@ class BinanceDownloader(AbsDownloader):
             else:
                 print(f"⚠️ 缺失数据：{missing}")
                 print(f"🌀 重新下载 {symbol} {timeframe}, {since}, {limit} 数据...")
-                self.fetchAllMissing(
+                self.fetch_all_missing(
                     missing=missing, symbol=symbol, timeframe=timeframe
                 )
 
             print("")
 
         #
-        # self.fetchAllSymbols(symbol="BTC/USDT", timeframe="1d", since=0, limit=1000)
-        # self.fetchAllSymbols(symbol="BTC/USDT", timeframe="4h", since=0, limit=1000)
-        # self.fetchAllSymbols(symbol="BTC/USDT", timeframe="1h", since=0, limit=1000)
+        # self.fetch_all_symbols(symbol="BTC/USDT", timeframe="1d", since=0, limit=1000)
+        # self.fetch_all_symbols(symbol="BTC/USDT", timeframe="4h", since=0, limit=1000)
+        # self.fetch_all_symbols(symbol="BTC/USDT", timeframe="1h", since=0, limit=1000)
 
     def stop(self):
         pass
@@ -89,11 +89,11 @@ class BinanceDownloader(AbsDownloader):
     #   @param since        开始时间    0
     #   @param limit        最大返回条数 1000
     #
-    def fetchAllSymbols(self, symbol, timeframe="1d", since=0, limit=1000):
+    def fetch_all_symbols(self, symbol, timeframe="1d", since=0, limit=1000):
         all_ohlcv = []
 
         if 0 == since:
-            priceObj = self.priceService.getLatestPrice(
+            priceObj = self.priceService.get_latest_price(
                 symbol, self.exchange, timeframe
             )
             if priceObj:
@@ -102,14 +102,14 @@ class BinanceDownloader(AbsDownloader):
                 since = self.defaultSince
 
         if 0 == since:
-            raise RuntimeError("fetchAllSymbols :: invalid since")
+            raise RuntimeError("fetch_all_symbols :: invalid since")
 
         #   递归下载所有数据
         while True:
             try:
-                ohlcv = self.fetchSymbols(symbol, timeframe, since, limit)
+                ohlcv = self.fetch_symbols(symbol, timeframe, since, limit)
                 if not ohlcv:
-                    print("fetchAllSymbols :: ✅ download complete")
+                    print("fetch_all_symbols :: ✅ download complete")
                     break
 
                 #   print( f"ohlcv: {ohlcv}\n\n" )
@@ -121,7 +121,7 @@ class BinanceDownloader(AbsDownloader):
                 #   检查是否已经到了当前时间附近（加一个 buffer，比如一天）
                 spanMs = DatetimeUtil.string_time2milliseconds(timeframe)
                 if since >= self.binance.milliseconds() - spanMs:
-                    print("fetchAllSymbols :: 🦄 Reached recent data, done.")
+                    print("fetch_all_symbols :: 🦄 Reached recent data, done.")
                     break
 
                 #   避免 API 频率限制
@@ -129,16 +129,16 @@ class BinanceDownloader(AbsDownloader):
                 time.sleep(random.uniform(3, 9))
 
             except Exception as e:
-                print(f"fetchAllSymbols :: ❌ exception {e}")
+                print(f"fetch_all_symbols :: ❌ exception {e}")
 
         #
-        # self.save1dToCsv(all_ohlcv)
+        # self.save1d_to_csv(all_ohlcv)
         return all_ohlcv
 
     #
     #   下载遗失的数据
     #
-    def fetchAllMissing(self, missing, symbol: str, timeframe: str):
+    def fetch_all_missing(self, missing, symbol: str, timeframe: str):
         if not isinstance(missing, list) or 0 == len(missing):
             return
         if not DatetimeUtil.is_valid_timeframe(timeframe):
@@ -152,22 +152,22 @@ class BinanceDownloader(AbsDownloader):
             #   下载遗失的数据
             since = ConvertUtil.to_int(dt, 0) * 1000
             since = DatetimeUtil.align_timestamp(timestamp=since, timeframe=timeframe)
-            ohlcv = self.fetchSymbols(
+            ohlcv = self.fetch_symbols(
                 symbol=symbol, timeframe=timeframe, since=since, limit=1
             )
             print(
-                f"🦄 fetchAllMissing fetch symbol={symbol},timeframe={timeframe},since={since} :: {ohlcv}"
+                f"🦄 fetch_all_missing fetch symbol={symbol},timeframe={timeframe},since={since} :: {ohlcv}"
             )
 
     #
     #   下载指定交易对的历史数据
     #
-    def fetchSymbols(
+    def fetch_symbols(
         self, symbol, timeframe="1d", since=0, limit=1000
     ) -> Optional[List[list]]:
 
         if 0 == since:
-            print("fetchSymbols :: invalid since")
+            print("fetch_symbols :: invalid since")
             return None
 
         try:
@@ -187,7 +187,7 @@ class BinanceDownloader(AbsDownloader):
                     close=ohlcv_item[4],
                     volume=ohlcv_item[5],
                 )
-                self.priceService.addPrice(priceItem)
+                self.priceService.add_price(priceItem)
                 priceDatetime = DatetimeUtil.format_timestamp(priceItem.timestamp)
                 print(
                     f"[{ priceDatetime }] timestamp : { priceItem.timestamp }, timeframe : { priceItem.timeframe }, symbol : { priceItem.symbol }, open : { priceItem.open}, close : { priceItem.close }"
@@ -196,11 +196,11 @@ class BinanceDownloader(AbsDownloader):
             return ohlcv
 
         except Exception as e:
-            print(f"fetchSymbols :: exception : {e}")
+            print(f"fetch_symbols :: exception : {e}")
             return None
 
     #   保存数据到 CSV 文件
-    def save1dToCsv(self, all_ohlcv):
+    def save1d_to_csv(self, all_ohlcv):
 
         # 转换时间戳为年月日格式
         for row in all_ohlcv:

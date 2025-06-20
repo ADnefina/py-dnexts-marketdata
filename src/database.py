@@ -29,14 +29,14 @@ engine = create_engine(
 SessionLocal = sessionmaker(bind=engine)
 
 
-def getSession():
+def get_session():
     """
     返回一个新的 session 实例，确保每次请求一个新的连接。
     """
     return SessionLocal()
 
 
-def initDb():
+def init_db():
     """
     初始化数据库（创建表等）。
     可以在项目启动时调用此方法，确保所有表已经创建。

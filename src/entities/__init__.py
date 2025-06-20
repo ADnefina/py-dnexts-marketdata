@@ -1,2 +1,2 @@
-from .Base import Base
-from .Prices import Prices
+from .base import Base
+from .prices import Prices

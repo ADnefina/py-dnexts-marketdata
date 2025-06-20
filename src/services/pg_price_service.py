@@ -4,7 +4,7 @@ from typing import List, Optional, Tuple
 
 import pandas as pd
 from sqlalchemy import func, select, text
-from database import getSession
+from database import get_session
 from entities import Prices
 from models import PriceItem
 import pydash as _
@@ -14,23 +14,23 @@ from utils import DatetimeUtil
 
 class PgPriceService:
     def __init__(self):
-        self.session = getSession()
+        self.session = get_session()
 
     #   add price
-    def addPrice(self, price: PriceItem) -> bool:
+    def add_price(self, price: PriceItem) -> bool:
 
         if price is None or not isinstance(price, PriceItem):
-            raise ValueError(f"PriceService.addPrice :: invalid price: {price}")
+            raise ValueError(f"PriceService.add_price :: invalid price: {price}")
 
         #   check if the item already exists
-        existedItem = self.getPriceItem(
+        existedItem = self.get_price_item(
             price.symbol, price.exchange, price.timeframe, price.timestamp
         )
         if existedItem is not None:
             return False
 
         #   获取数据库会话
-        session = getSession()
+        session = get_session()
 
         #    创建新价格对象
         newPrice = Prices()
@@ -54,25 +54,25 @@ class PgPriceService:
         return True
 
     #   get price item
-    def getPriceItem(
+    def get_price_item(
         self, symbol: str, exchange: str, timeframe: str, timestamp: int
     ) -> Optional[Prices]:
 
         if not _.is_string(symbol) or _.is_empty(symbol):
-            raise ValueError(f"PriceService.getPriceItem :: invalid symbol: {symbol}")
+            raise ValueError(f"PriceService.get_price_item :: invalid symbol: {symbol}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
-                f"PriceService.getPriceItem :: invalid exchange: {exchange}"
+                f"PriceService.get_price_item :: invalid exchange: {exchange}"
             )
 
         if not DatetimeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
-                f"PriceService.getPriceItem :: invalid timeframe: {timeframe}"
+                f"PriceService.get_price_item :: invalid timeframe: {timeframe}"
             )
 
         #   获取数据库会话
-        session = getSession()
+        session = get_session()
 
         #
         stmt = (
@@ -100,7 +100,7 @@ class PgPriceService:
     #   @param symbol 交易对
     #   @param exchange 交易所
     #
-    def getPriceList(
+    def get_price_list(
         self,
         symbol: str,
         exchange: str,
@@ -110,23 +110,23 @@ class PgPriceService:
     ) -> List[Prices]:
 
         if not _.is_string(symbol) or _.is_empty(symbol):
-            raise ValueError(f"PriceService.getPriceList :: invalid symbol: {symbol}")
+            raise ValueError(f"PriceService.get_price_list :: invalid symbol: {symbol}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
-                f"PriceService.getPriceList :: invalid exchange: {exchange}"
+                f"PriceService.get_price_list :: invalid exchange: {exchange}"
             )
 
         if not DatetimeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
-                f"PriceService.getPriceList :: invalid timeframe: {timeframe}"
+                f"PriceService.get_price_list :: invalid timeframe: {timeframe}"
             )
 
         #
         offset = (page - 1) * pageSize
 
         #   获取数据库会话
-        session = getSession()
+        session = get_session()
 
         #   构造查询语句
         stmt = (
@@ -151,25 +151,27 @@ class PgPriceService:
         return result
 
     #
-    def getLatestPrice(
+    def get_latest_price(
         self, symbol: str, exchange: str, timeframe: str
     ) -> Optional[Prices]:
 
         if not _.is_string(symbol) or _.is_empty(symbol):
-            raise ValueError(f"PriceService.getLatestPrice :: invalid symbol: {symbol}")
+            raise ValueError(
+                f"PriceService.get_latest_price :: invalid symbol: {symbol}"
+            )
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
-                f"PriceService.getLatestPrice :: invalid exchange: {exchange}"
+                f"PriceService.get_latest_price :: invalid exchange: {exchange}"
             )
 
         if not DatetimeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
-                f"PriceService.getLatestPrice :: invalid timeframe: {timeframe}"
+                f"PriceService.get_latest_price :: invalid timeframe: {timeframe}"
             )
 
         #   获取数据库会话
-        session = getSession()
+        session = get_session()
 
         #
         stmt = (
@@ -194,25 +196,25 @@ class PgPriceService:
     #
     #   查询指定 symbol, exchange, timeframe 的时间范围
     #
-    def getTimeRange(
+    def get_time_range(
         self, symbol: str, exchange: str, timeframe: str
     ) -> Optional[Tuple[int, int]]:
 
         if not _.is_string(symbol) or _.is_empty(symbol):
-            raise ValueError(f"PriceService.getTimeRange :: invalid symbol: {symbol}")
+            raise ValueError(f"PriceService.get_time_range :: invalid symbol: {symbol}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
-                f"PriceService.getTimeRange :: invalid exchange: {exchange}"
+                f"PriceService.get_time_range :: invalid exchange: {exchange}"
             )
 
         if not DatetimeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
-                f"PriceService.getTimeRange :: invalid timeframe: {timeframe}"
+                f"PriceService.get_time_range :: invalid timeframe: {timeframe}"
             )
 
         #   获取数据库会话
-        session = getSession()
+        session = get_session()
 
         # 假设你已有一个 SQLAlchemy Session 对象 session
         stmt = select(func.min(Prices.timestamp), func.max(Prices.timestamp)).where(
@@ -242,27 +244,27 @@ class PgPriceService:
     #
     #   数据完整性校验
     #
-    def validateDataIntegrity(
+    def validate_data_integrity(
         self, symbol: str, exchange: str, timeframe: str
     ) -> List[int]:
 
         if not _.is_string(symbol) or _.is_empty(symbol):
             raise ValueError(
-                f"PriceService.validateDataIntegrity :: invalid symbol: {symbol}"
+                f"PriceService.validate_data_integrity :: invalid symbol: {symbol}"
             )
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
-                f"PriceService.validateDataIntegrity :: invalid exchange: {exchange}"
+                f"PriceService.validate_data_integrity :: invalid exchange: {exchange}"
             )
 
         if not DatetimeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
-                f"PriceService.validateDataIntegrity :: invalid timeframe: {timeframe}"
+                f"PriceService.validate_data_integrity :: invalid timeframe: {timeframe}"
             )
 
         #
-        timeRange = self.getTimeRange(symbol, exchange, timeframe)
+        timeRange = self.get_time_range(symbol, exchange, timeframe)
         if timeRange is None:
             return []
 
@@ -273,7 +275,7 @@ class PgPriceService:
             return []
 
         #   获取数据库会话
-        session = getSession()
+        session = get_session()
 
         #   构造期望的时间序列
         utcStartDatetime = pd.to_datetime(startTime, unit="ms", utc=True)
