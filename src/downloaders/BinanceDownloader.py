@@ -41,7 +41,7 @@ class BinanceDownloader(AbsDownloader):
         print(ccxt.exchanges)
 
         #   装载需要下载同步的交易对信息
-        pairs = YmlConfigUtil.loadObject("pairs.binance")
+        pairs = YmlConfigUtil.load_object("pairs.binance")
         for pair in pairs:
             symbol = pair["symbol"]
             timeframe = pair["timeframe"]
@@ -119,7 +119,7 @@ class BinanceDownloader(AbsDownloader):
                 since = ohlcv[-1][0]
 
                 #   检查是否已经到了当前时间附近（加一个 buffer，比如一天）
-                spanMs = DatetimeUtil.stringTimeToMilliseconds(timeframe)
+                spanMs = DatetimeUtil.string_time2milliseconds(timeframe)
                 if since >= self.binance.milliseconds() - spanMs:
                     print("fetchAllSymbols :: 🦄 Reached recent data, done.")
                     break
@@ -141,7 +141,7 @@ class BinanceDownloader(AbsDownloader):
     def fetchAllMissing(self, missing, symbol: str, timeframe: str):
         if not isinstance(missing, list) or 0 == len(missing):
             return
-        if not DatetimeUtil.isValidTimeframe(timeframe):
+        if not DatetimeUtil.is_valid_timeframe(timeframe):
             return
 
         #   loop
@@ -150,8 +150,8 @@ class BinanceDownloader(AbsDownloader):
                 continue
 
             #   下载遗失的数据
-            since = ConvertUtil.toInt(dt, 0) * 1000
-            since = DatetimeUtil.alignTimestamp(timestamp=since, timeframe=timeframe)
+            since = ConvertUtil.to_int(dt, 0) * 1000
+            since = DatetimeUtil.align_timestamp(timestamp=since, timeframe=timeframe)
             ohlcv = self.fetchSymbols(
                 symbol=symbol, timeframe=timeframe, since=since, limit=1
             )
@@ -188,7 +188,7 @@ class BinanceDownloader(AbsDownloader):
                     volume=ohlcv_item[5],
                 )
                 self.priceService.addPrice(priceItem)
-                priceDatetime = DatetimeUtil.formatTimestamp(priceItem.timestamp)
+                priceDatetime = DatetimeUtil.format_timestamp(priceItem.timestamp)
                 print(
                     f"[{ priceDatetime }] timestamp : { priceItem.timestamp }, timeframe : { priceItem.timeframe }, symbol : { priceItem.symbol }, open : { priceItem.open}, close : { priceItem.close }"
                 )
@@ -205,7 +205,7 @@ class BinanceDownloader(AbsDownloader):
         # 转换时间戳为年月日格式
         for row in all_ohlcv:
             timestamp = row[0]
-            row[0] = DatetimeUtil.formatTimestamp(
+            row[0] = DatetimeUtil.format_timestamp(
                 timestamp, "Asia/Shanghai", "%Y-%m-%d"
             )
             row.pop()
@@ -215,7 +215,7 @@ class BinanceDownloader(AbsDownloader):
         # df = pd.DataFrame(all_ohlcv, columns=['date', 'open', 'high', 'low', 'close', 'volume'])
         df = pd.DataFrame(all_ohlcv, columns=["date", "open", "high", "low", "close"])
         # df["date"] = pd.to_datetime(df["date"], unit='ms')
-        # df["date"] = DatetimeUtil.formatTimestamp( df["date"], 'Asia/Shanghai', '%Y-%m-%d' )
+        # df["date"] = DatetimeUtil.format_timestamp( df["date"], 'Asia/Shanghai', '%Y-%m-%d' )
 
         # 保存为 CSV
         df.to_csv("btc-usdt_1d.csv", index=False)

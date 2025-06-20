@@ -1,43 +1,43 @@
 import os
 import yaml
-from utils.ConvertUtil import ConvertUtil
+from utils.convert_util import ConvertUtil
 import pydash as _
 
 
 class YmlConfigUtil:
 
     @staticmethod
-    def loadString(keyPath: str = None, defaultVal: str = None) -> str | None:
+    def load_string(keyPath: str = None, defaultVal: str = None) -> str | None:
         try:
             data = YmlConfigUtil.load()
-            value = YmlConfigUtil.__getNestedValue(data, keyPath, defaultVal)
-            return ConvertUtil.toString(value, defaultVal)
+            value = YmlConfigUtil.__get_nested_value(data, keyPath, defaultVal)
+            return ConvertUtil.to_string(value, defaultVal)
         except Exception as e:
             return defaultVal
 
     @staticmethod
-    def loadInt(keyPath: str = None, defaultVal: int = 0) -> int:
+    def load_int(keyPath: str = None, defaultVal: int = 0) -> int:
         try:
             data = YmlConfigUtil.load()
-            value = YmlConfigUtil.__getNestedValue(data, keyPath, defaultVal)
-            return ConvertUtil.toInt(value, defaultVal)
+            value = YmlConfigUtil.__get_nested_value(data, keyPath, defaultVal)
+            return ConvertUtil.to_int(value, defaultVal)
         except Exception as e:
             return defaultVal
 
     @staticmethod
-    def loadBool(keyPath: str = None, defaultVal: bool = False) -> bool:
+    def load_bool(keyPath: str = None, defaultVal: bool = False) -> bool:
         try:
             data = YmlConfigUtil.load()
-            value = YmlConfigUtil.__getNestedValue(data, keyPath, defaultVal)
-            return ConvertUtil.toBool(value, defaultVal)
+            value = YmlConfigUtil.__get_nested_value(data, keyPath, defaultVal)
+            return ConvertUtil.to_bool(value, defaultVal)
         except Exception as e:
             return defaultVal
 
     @staticmethod
-    def loadObject(keyPath: str = None, defaultVal: any = None) -> any:
+    def load_object(keyPath: str = None, defaultVal: any = None) -> any:
         try:
             data = YmlConfigUtil.load()
-            return YmlConfigUtil.__getNestedValue(data, keyPath, defaultVal)
+            return YmlConfigUtil.__get_nested_value(data, keyPath, defaultVal)
         except Exception as e:
             return defaultVal
 
@@ -64,7 +64,7 @@ class YmlConfigUtil:
     #   @param keyPath: 键路径（支持嵌套键，如 'app.name'）
     #
     @staticmethod
-    def __getNestedValue(ymlData: any, keyPath: str, default=None) -> any:
+    def __get_nested_value(ymlData: any, keyPath: str, default=None) -> any:
         if not isinstance(ymlData, dict):
             return default
         if not _.is_string(keyPath) or _.is_empty(keyPath):

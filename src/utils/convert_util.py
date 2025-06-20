@@ -5,14 +5,14 @@ import re
 class ConvertUtil:
 
     @staticmethod
-    def toString(value: any, defaultVal: str = "") -> str:
+    def to_string(value: any, defaultVal: str = "") -> str:
         try:
             return str(value)
         except Exception:
             return defaultVal
 
     @staticmethod
-    def toFloat(value, default=math.nan) -> float:
+    def to_float(value, default=math.nan) -> float:
         """
         尝试将任意值转换为 float。
         清除多余空格、货币符号等，如果转换失败返回默认值。
@@ -27,7 +27,7 @@ class ConvertUtil:
             return default
 
     @staticmethod
-    def toInt(value, default=0) -> int:
+    def to_int(value, default=0) -> int:
         """
         尝试将任意值转换为 int。
         清除多余空格、货币符号等，如果转换失败返回默认值。
@@ -42,7 +42,7 @@ class ConvertUtil:
             return default
 
     @staticmethod
-    def toBool(value, default=False) -> bool:
+    def to_bool(value, default=False) -> bool:
         """
         将各种值转换为布尔值。
         支持字符串、数字、None 等，默认值可设定。

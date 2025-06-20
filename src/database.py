@@ -9,9 +9,9 @@ from entities import Base
 
 
 #       读取环境变量
-DATABASE_URL = YmlConfigUtil.loadString("database.url", "")
-DATABASE_POOL_SIZE = YmlConfigUtil.loadInt("database.pool_size", 100)
-DATABASE_ECHO = YmlConfigUtil.loadBool("database.echo", False)
+DATABASE_URL = YmlConfigUtil.load_string("database.url", "")
+DATABASE_POOL_SIZE = YmlConfigUtil.load_int("database.pool_size", 100)
+DATABASE_ECHO = YmlConfigUtil.load_bool("database.echo", False)
 
 
 #       创建数据库引擎时配置连接池

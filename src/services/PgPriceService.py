@@ -66,7 +66,7 @@ class PgPriceService:
                 f"PriceService.getPriceItem :: invalid exchange: {exchange}"
             )
 
-        if not DatetimeUtil.isValidTimeframe(timeframe):
+        if not DatetimeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
                 f"PriceService.getPriceItem :: invalid timeframe: {timeframe}"
             )
@@ -117,7 +117,7 @@ class PgPriceService:
                 f"PriceService.getPriceList :: invalid exchange: {exchange}"
             )
 
-        if not DatetimeUtil.isValidTimeframe(timeframe):
+        if not DatetimeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
                 f"PriceService.getPriceList :: invalid timeframe: {timeframe}"
             )
@@ -163,7 +163,7 @@ class PgPriceService:
                 f"PriceService.getLatestPrice :: invalid exchange: {exchange}"
             )
 
-        if not DatetimeUtil.isValidTimeframe(timeframe):
+        if not DatetimeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
                 f"PriceService.getLatestPrice :: invalid timeframe: {timeframe}"
             )
@@ -206,7 +206,7 @@ class PgPriceService:
                 f"PriceService.getTimeRange :: invalid exchange: {exchange}"
             )
 
-        if not DatetimeUtil.isValidTimeframe(timeframe):
+        if not DatetimeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
                 f"PriceService.getTimeRange :: invalid timeframe: {timeframe}"
             )
@@ -256,7 +256,7 @@ class PgPriceService:
                 f"PriceService.validateDataIntegrity :: invalid exchange: {exchange}"
             )
 
-        if not DatetimeUtil.isValidTimeframe(timeframe):
+        if not DatetimeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
                 f"PriceService.validateDataIntegrity :: invalid timeframe: {timeframe}"
             )
@@ -289,7 +289,7 @@ class PgPriceService:
         timeframe = timeframe.strip().lower()
         for ts in expectedTimes:
             ts = ts.timestamp() * 1000
-            ts = DatetimeUtil.alignTimestamp(timestamp=ts, timeframe=timeframe)
+            ts = DatetimeUtil.align_timestamp(timestamp=ts, timeframe=timeframe)
             stmt = (
                 select(Prices)
                 .where(

@@ -2,7 +2,7 @@ from loguru import logger
 import sys
 import os
 
-from utils.YmlConfigUtil import YmlConfigUtil
+from utils.yml_config_util import YmlConfigUtil
 
 
 #
@@ -22,8 +22,8 @@ class LogUtil:
             return
 
         # #   yml config
-        LogUtil._logDir = YmlConfigUtil.loadString("log.dir", "logs")
-        LogUtil._logLevel = YmlConfigUtil.loadString("log.level", "DEBUG")
+        LogUtil._logDir = YmlConfigUtil.load_string("log.dir", "logs")
+        LogUtil._logLevel = YmlConfigUtil.load_string("log.level", "DEBUG")
 
         # 日志目录
         os.makedirs(LogUtil._logDir, exist_ok=True)
