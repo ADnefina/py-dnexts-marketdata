@@ -44,7 +44,8 @@ class DatetimeUtil:
     #
     @staticmethod
     def get_timeframe_descendants() -> List[str]:
-        return ["5m", "15m", "30m", "1h", "4h", "1d", "1w", "1n", "1y"]
+        # return ["5m", "15m", "30m", "1h", "4h", "1d", "1w", "1n", "1y"]
+        return ["30m", "1h", "4h", "1d", "1w", "1n", "1y"]
 
     @staticmethod
     def is_min_timeframe(timeframe: str) -> bool:
@@ -108,12 +109,17 @@ class DatetimeUtil:
         if not DatetimeUtil.is_valid_timeframe(timeframe):
             return None
 
+        #   ["5m", "15m", "30m", "1h", "4h", "1d", "1w", "1n", "1y"]
         tfList = DatetimeUtil.get_timeframe_descendants()
         timeframe = timeframe.strip().lower()
         try:
+            tf_list_len = len(tfList)
             index = tfList.index(timeframe)
-            if index > 0:
-                return tfList[index - 1]
+            if index >= tf_list_len - 1:
+                #   已经是最后一个，无 parent
+                return None
+            elif index >= 0:
+                return tfList[index + 1]
             else:
                 return None
         except ValueError:
@@ -127,12 +133,18 @@ class DatetimeUtil:
         if not DatetimeUtil.is_valid_timeframe(timeframe):
             return None
 
+        #   ["5m", "15m", "30m", "1h", "4h", "1d", "1w", "1n", "1y"]
         tfList = DatetimeUtil.get_timeframe_descendants()
         timeframe = timeframe.strip().lower()
         try:
+            tf_list_len = len(tfList)
             index = tfList.index(timeframe)
-            if index < len(tfList) - 1:
-                return tfList[index + 1]
+            if index <= 0:
+                #   已经是最小，无 child
+                return None
+            elif index < tf_list_len - 1:
+                #   返回小一个 index 的值，即 child
+                return tfList[index - 1]
             else:
                 return None
         except ValueError:
@@ -211,7 +223,7 @@ class DatetimeUtil:
     def align_timestamp(timestamp: int, timeframe: str) -> int:
         if not _.is_number(timestamp):
             raise ValueError(
-                f"DatetimeUtil.align_timestamp :: invalid timestamp : {timestamp}"
+                f"DatetimeUtil.alignTimestamp :: invalid timestamp : {timestamp}"
             )
         if not DatetimeUtil.is_valid_timeframe(timeframe):
             return timestamp
