@@ -16,6 +16,35 @@ database:
 # downloaders
 # ["5m", "15m", "30m", "1h", "4h", "1d", "1w", "1n", "1y"]
 pairs:
+  bitstamp:
+    - symbol: BTC/USDT
+      timeframe: "1w"
+      since: 0
+      limit: 1000
+    - symbol: BTC/USDT
+      timeframe: "1d"
+      since: 0
+      limit: 1000
+    - symbol: BTC/USDT
+      timeframe: "4h"
+      since: 0
+      limit: 1000
+    - symbol: BTC/USDT
+      timeframe: "1h"
+      since: 0
+      limit: 1000
+    - symbol: BTC/USDT
+      timeframe: "30m"
+      since: 0
+      limit: 1000
+    - symbol: BTC/USDT
+      timeframe: "15m"
+      since: 0
+      limit: 1000
+    - symbol: BTC/USDT
+      timeframe: "5m"
+      since: 0
+      limit: 1000
   binance:
     - symbol: BTC/USDT
       timeframe: "1w"

@@ -2,7 +2,8 @@ from datetime import datetime
 
 import pandas as pd
 from database import init_db
-from downloaders import BinanceDownloader
+from downloaders.binance_downloader import BinanceDownloader
+from downloaders.bitstamp_downloader import BitstampDownloader
 
 
 def main():
@@ -11,8 +12,11 @@ def main():
     print("Database initialized!")
 
     # 其他启动逻辑
-    binanceDownloader = BinanceDownloader()
-    binanceDownloader.start()
+    binance = BinanceDownloader()
+    binance.start()
+
+    bitstamp = BitstampDownloader()
+    bitstamp.start()
 
 
 if __name__ == "__main__":
