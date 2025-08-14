@@ -15,8 +15,8 @@ def main():
     binance = BinanceDownloader()
     binance.start()
 
-    bitstamp = BitstampDownloader()
-    bitstamp.start()
+    # bitstamp = BitstampDownloader()
+    # bitstamp.start()
 
 
 if __name__ == "__main__":
