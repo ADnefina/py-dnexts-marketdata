@@ -16,9 +16,17 @@ class BitstampDownloader(BaseDownloader):
         # 交易所名称
         self.exchange = "bitstamp"
 
+        #
+        proxies_http = YmlConfigUtil.load_string(f"proxies.http")
+        proxies_https = YmlConfigUtil.load_string(f"proxies.https")
+
         # 连接 Binance
         self.downloader = ccxt.bitstamp(
             {
+                "proxies": {
+                    "http": proxies_http,
+                    "https": proxies_https,
+                },
                 #   30秒超时
                 "timeout": 30000,
                 #   自动限制请求频率，防止触发交易所的限速机制
