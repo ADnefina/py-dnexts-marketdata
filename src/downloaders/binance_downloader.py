@@ -17,22 +17,24 @@ class BinanceDownloader(BaseDownloader):
         self.exchange = "binance"
 
         #
+        enable_proxies = YmlConfigUtil.load_bool(f"proxies.enable")
         proxies_http = YmlConfigUtil.load_string(f"proxies.http")
         proxies_https = YmlConfigUtil.load_string(f"proxies.https")
 
         # 连接 Binance
-        self.downloader = ccxt.binance(
-            {
-                "proxies": {
-                    "http": proxies_http,
-                    "https": proxies_https,
-                },
-                #   30秒超时
-                "timeout": 30000,
-                #   自动限制请求频率，防止触发交易所的限速机制
-                "enableRateLimit": True,
+        exchange_config = {
+            #   30秒超时
+            "timeout": 30000,
+            #   自动限制请求频率，防止触发交易所的限速机制
+            "enableRateLimit": True,
+        }
+        if enable_proxies:
+            # 添加代理
+            exchange_config["proxies"] = {
+                "http": proxies_http,
+                "https": proxies_https,
             }
-        )
+        self.downloader = ccxt.binance(exchange_config)
         self.defaultSince = self.downloader.parse8601("2017-01-01T00:00:00Z")
 
     #   start

@@ -14,8 +14,8 @@ database:
 
 #
 proxies:
-  http: http://127.0.0.1:7897
-  https: http://127.0.0.1:7897
+  http: http://127.0.0.1:6152
+  https: http://127.0.0.1:6152
 
 
 # downloaders
