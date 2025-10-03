@@ -35,7 +35,7 @@ class BinanceDownloader(BaseDownloader):
                 "https": proxies_https,
             }
         self.downloader = ccxt.binance(exchange_config)
-        self.defaultSince = self.downloader.parse8601("2017-01-01T00:00:00Z")
+        self.defaultSince = self.downloader.parse8601("2017-01-01T80:00:00Z")
 
     #   start
     def start(self):

@@ -131,6 +131,7 @@ celerybeat.pid
 .env
 .venv
 .yml
+.yml-docker
 env/
 venv/
 ENV/

@@ -205,7 +205,7 @@ class DatetimeUtil:
     #   print(DatetimeUtil.string_time2milliseconds("30m")) # 1800000
     #
     @staticmethod
-    def string_time2milliseconds(timeframe: str) -> Optional[int]:
+    def string_timeframe2milliseconds(timeframe: str) -> Optional[int]:
 
         parsed = DatetimeUtil.parse_timeframe(timeframe)
         if parsed is None:
@@ -228,7 +228,7 @@ class DatetimeUtil:
         if not DatetimeUtil.is_valid_timeframe(timeframe):
             return timestamp
 
-        timeframeMs = DatetimeUtil.string_time2milliseconds(timeframe)
+        timeframeMs = DatetimeUtil.string_timeframe2milliseconds(timeframe)
         if not timeframeMs:
             return timestamp
 

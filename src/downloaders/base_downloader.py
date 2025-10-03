@@ -70,7 +70,7 @@ class BaseDownloader(AbsDownloader):
                 since = ohlcv[-1][0]
 
                 #   检查是否已经到了当前时间附近（加一个 buffer，比如一天）
-                spanMs = DatetimeUtil.string_time2milliseconds(timeframe)
+                spanMs = DatetimeUtil.string_timeframe2milliseconds(timeframe)
                 if since >= self.downloader.milliseconds() - spanMs:
                     print("fetch_all_symbols :: 🦄 Reached recent data, done.")
                     break
