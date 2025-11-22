@@ -5,7 +5,7 @@ from dataclasses import dataclass
 class PriceItem:
 
     #
-    symbol: str
+    pair: str  #   BTC/USDT
     exchange: str
 
     #       1d, 4h, 1h, 30m, 15m, 5m, 1m
@@ -21,7 +21,7 @@ class PriceItem:
 
     def to_dict(self):
         return {
-            "symbol": self.symbol,
+            "pair": self.pair,
             "exchange": self.exchange,
             "timeframe": self.timeframe,
             "timestamp": self.timestamp,

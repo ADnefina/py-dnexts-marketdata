@@ -43,21 +43,21 @@ class BitstampDownloader(BaseDownloader):
         #   装载需要下载同步的交易对信息
         pairs = YmlConfigUtil.load_object(f"pairs.{self.exchange}")
         for pair in pairs:
-            symbol = pair["symbol"]
+            pair = pair["pair"]
             timeframe = pair["timeframe"]
             since = pair["since"]
             limit = pair["limit"]
 
             print(
-                f"⚡️ 开始下载 exchange={self.exchange}, symbol={symbol}, timeframe={timeframe}, since={since}, limit={limit} 数据..."
+                f"⚡️ 开始下载 exchange={self.exchange}, pair={pair}, timeframe={timeframe}, since={since}, limit={limit} 数据..."
             )
-            self.fetch_all_symbols(
-                symbol=symbol, timeframe=timeframe, since=since, limit=limit
+            self.fetch_all_pairs(
+                pair=pair, timeframe=timeframe, since=since, limit=limit
             )
 
-            print(f"⚡️ 正在验证 {symbol} {timeframe}, {since}, {limit} 数据完整性...")
+            print(f"⚡️ 正在验证 {pair} {timeframe}, {since}, {limit} 数据完整性...")
             missing = self.priceService.validate_data_integrity(
-                symbol=symbol,
+                pair=pair,
                 exchange=self.exchange,
                 timeframe=timeframe,
             )
@@ -65,17 +65,15 @@ class BitstampDownloader(BaseDownloader):
                 print(f"✅ 数据完整性校验通过")
             else:
                 print(f"⚠️ 缺失数据：{missing}")
-                print(f"🌀 重新下载 {symbol} {timeframe}, {since}, {limit} 数据...")
-                self.fetch_all_missing(
-                    missing=missing, symbol=symbol, timeframe=timeframe
-                )
+                print(f"🌀 重新下载 {pair} {timeframe}, {since}, {limit} 数据...")
+                self.fetch_all_missing(missing=missing, pair=pair, timeframe=timeframe)
 
             print("")
 
         #
-        # self.fetch_all_symbols(symbol="BTC/USDT", timeframe="1d", since=0, limit=1000)
-        # self.fetch_all_symbols(symbol="BTC/USDT", timeframe="4h", since=0, limit=1000)
-        # self.fetch_all_symbols(symbol="BTC/USDT", timeframe="1h", since=0, limit=1000)
+        # self.fetch_all_pairs(pair="BTC/USDT", timeframe="1d", since=0, limit=1000)
+        # self.fetch_all_pairs(pair="BTC/USDT", timeframe="4h", since=0, limit=1000)
+        # self.fetch_all_pairs(pair="BTC/USDT", timeframe="1h", since=0, limit=1000)
 
     def stop(self):
         pass

@@ -43,6 +43,7 @@ class BinanceDownloader(BaseDownloader):
         print(ccxt.exchanges)
 
         #
+        validate_data = False
         pairs = YmlConfigUtil.load_object(f"pairs")
         timeframes = YmlConfigUtil.load_object(f"timeframes")
         for pair in pairs:
@@ -50,42 +51,45 @@ class BinanceDownloader(BaseDownloader):
             if exchange != self.exchange:
                 continue
 
-            symbol = pair["symbol"]
+            pair = pair["pair"]
             for tf in timeframes:
                 timeframe = tf["timeframe"]
                 since = tf["since"]
                 limit = tf["limit"]
 
                 print(
-                    f"⚡️ 开始下载 exchange={self.exchange}, symbol={symbol}, timeframe={timeframe}, since={since}, limit={limit} 数据..."
+                    f"⚡️ 开始下载 exchange={self.exchange}, pair={pair}, timeframe={timeframe}, since={since}, limit={limit} 数据..."
                 )
-                self.fetch_all_symbols(
-                    symbol=symbol, timeframe=timeframe, since=since, limit=limit
+                self.fetch_all_pairs(
+                    pair=pair, timeframe=timeframe, since=since, limit=limit
                 )
 
-                print(
-                    f"⚡️ 正在验证 {symbol} {timeframe}, {since}, {limit} 数据完整性..."
-                )
-                missing = self.priceService.validate_data_integrity(
-                    symbol=symbol,
-                    exchange=self.exchange,
-                    timeframe=timeframe,
-                )
-                if not missing:
-                    print(f"✅ 数据完整性校验通过")
-                else:
-                    print(f"⚠️ 缺失数据：{missing}")
-                    print(f"🌀 重新下载 {symbol} {timeframe}, {since}, {limit} 数据...")
-                    self.fetch_all_missing(
-                        missing=missing, symbol=symbol, timeframe=timeframe
+                if validate_data:
+                    print(
+                        f"⚡️ 正在验证 {pair} {timeframe}, {since}, {limit} 数据完整性..."
                     )
-
+                    missing = self.priceService.validate_data_integrity(
+                        pair=pair,
+                        exchange=self.exchange,
+                        timeframe=timeframe,
+                    )
+                    if not missing:
+                        print(f"✅ 数据完整性校验通过")
+                    else:
+                        print(f"⚠️ 缺失数据：{missing}")
+                        print(
+                            f"🌀 重新下载 {pair} {timeframe}, {since}, {limit} 数据..."
+                        )
+                        self.fetch_all_missing(
+                            missing=missing, pair=pair, timeframe=timeframe
+                        )
+                #
                 print("")
 
             #
-            # self.fetch_all_symbols(symbol="BTC/USDT", timeframe="1d", since=0, limit=1000)
-            # self.fetch_all_symbols(symbol="BTC/USDT", timeframe="4h", since=0, limit=1000)
-            # self.fetch_all_symbols(symbol="BTC/USDT", timeframe="1h", since=0, limit=1000)
+            # self.fetch_all_pairs(pair="BTC/USDT", timeframe="1d", since=0, limit=1000)
+            # self.fetch_all_pairs(pair="BTC/USDT", timeframe="4h", since=0, limit=1000)
+            # self.fetch_all_pairs(pair="BTC/USDT", timeframe="1h", since=0, limit=1000)
 
     def stop(self):
         pass

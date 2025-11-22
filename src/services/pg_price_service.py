@@ -24,7 +24,7 @@ class PgPriceService:
 
         #   check if the item already exists
         existedItem = self.get_price_item(
-            price.symbol, price.exchange, price.timeframe, price.timestamp
+            price.pair, price.exchange, price.timeframe, price.timestamp
         )
         if existedItem is not None:
             return False
@@ -34,7 +34,7 @@ class PgPriceService:
 
         #    创建新价格对象
         newPrice = Prices()
-        newPrice.symbol = price.symbol.strip().lower()
+        newPrice.pair = price.pair.strip().lower()
         newPrice.exchange = price.exchange.strip().lower()
         newPrice.timeframe = price.timeframe.strip().lower()
         newPrice.timestamp = price.timestamp
@@ -55,11 +55,11 @@ class PgPriceService:
 
     #   get price item
     def get_price_item(
-        self, symbol: str, exchange: str, timeframe: str, timestamp: int
+        self, pair: str, exchange: str, timeframe: str, timestamp: int
     ) -> Optional[Prices]:
 
-        if not _.is_string(symbol) or _.is_empty(symbol):
-            raise ValueError(f"PriceService.get_price_item :: invalid symbol: {symbol}")
+        if not _.is_string(pair) or _.is_empty(pair):
+            raise ValueError(f"PriceService.get_price_item :: invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
@@ -78,7 +78,7 @@ class PgPriceService:
         stmt = (
             select(Prices)
             .where(
-                Prices.symbol == symbol.strip().lower(),
+                Prices.pair == pair.strip().lower(),
                 Prices.exchange == exchange.strip().lower(),
                 Prices.timeframe == timeframe.strip().lower(),
                 Prices.timestamp == timestamp,
@@ -97,20 +97,20 @@ class PgPriceService:
 
     #
     #   get price list
-    #   @param symbol 交易对
+    #   @param pair 交易对
     #   @param exchange 交易所
     #
     def get_price_list(
         self,
-        symbol: str,
+        pair: str,
         exchange: str,
         timeframe: str,
         page: int = 1,
         pageSize: int = 100,
     ) -> List[Prices]:
 
-        if not _.is_string(symbol) or _.is_empty(symbol):
-            raise ValueError(f"PriceService.get_price_list :: invalid symbol: {symbol}")
+        if not _.is_string(pair) or _.is_empty(pair):
+            raise ValueError(f"PriceService.get_price_list :: invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
@@ -132,7 +132,7 @@ class PgPriceService:
         stmt = (
             select(Prices)
             .where(
-                Prices.symbol == symbol.strip().lower(),
+                Prices.pair == pair.strip().lower(),
                 Prices.exchange == exchange.strip().lower(),
                 Prices.timeframe == timeframe.strip().lower(),
             )
@@ -152,13 +152,11 @@ class PgPriceService:
 
     #
     def get_latest_price(
-        self, symbol: str, exchange: str, timeframe: str
+        self, pair: str, exchange: str, timeframe: str
     ) -> Optional[Prices]:
 
-        if not _.is_string(symbol) or _.is_empty(symbol):
-            raise ValueError(
-                f"PriceService.get_latest_price :: invalid symbol: {symbol}"
-            )
+        if not _.is_string(pair) or _.is_empty(pair):
+            raise ValueError(f"PriceService.get_latest_price :: invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
@@ -177,7 +175,7 @@ class PgPriceService:
         stmt = (
             select(Prices)
             .where(
-                Prices.symbol == symbol.strip().lower(),
+                Prices.pair == pair.strip().lower(),
                 Prices.exchange == exchange.strip().lower(),
                 Prices.timeframe == timeframe.strip().lower(),
             )
@@ -194,14 +192,14 @@ class PgPriceService:
         return result
 
     #
-    #   查询指定 symbol, exchange, timeframe 的时间范围
+    #   查询指定 pair, exchange, timeframe 的时间范围
     #
     def get_time_range(
-        self, symbol: str, exchange: str, timeframe: str
+        self, pair: str, exchange: str, timeframe: str
     ) -> Optional[Tuple[int, int]]:
 
-        if not _.is_string(symbol) or _.is_empty(symbol):
-            raise ValueError(f"PriceService.get_time_range :: invalid symbol: {symbol}")
+        if not _.is_string(pair) or _.is_empty(pair):
+            raise ValueError(f"PriceService.get_time_range :: invalid pair: {pair}")
 
         if not _.is_string(exchange) or _.is_empty(exchange):
             raise ValueError(
@@ -218,7 +216,7 @@ class PgPriceService:
 
         # 假设你已有一个 SQLAlchemy Session 对象 session
         stmt = select(func.min(Prices.timestamp), func.max(Prices.timestamp)).where(
-            Prices.symbol == symbol.strip().lower(),
+            Prices.pair == pair.strip().lower(),
             Prices.exchange == exchange.strip().lower(),
             Prices.timeframe == timeframe.strip().lower(),
         )
@@ -245,12 +243,12 @@ class PgPriceService:
     #   数据完整性校验
     #
     def validate_data_integrity(
-        self, symbol: str, exchange: str, timeframe: str
+        self, pair: str, exchange: str, timeframe: str
     ) -> List[int]:
 
-        if not _.is_string(symbol) or _.is_empty(symbol):
+        if not _.is_string(pair) or _.is_empty(pair):
             raise ValueError(
-                f"PriceService.validate_data_integrity :: invalid symbol: {symbol}"
+                f"PriceService.validate_data_integrity :: invalid pair: {pair}"
             )
 
         if not _.is_string(exchange) or _.is_empty(exchange):
@@ -264,7 +262,7 @@ class PgPriceService:
             )
 
         #
-        timeRange = self.get_time_range(symbol, exchange, timeframe)
+        timeRange = self.get_time_range(pair, exchange, timeframe)
         if timeRange is None:
             return []
 
@@ -286,7 +284,7 @@ class PgPriceService:
 
         #   定义缺失的 timestamp 列表
         missing: List[int] = []
-        symbol = symbol.strip().lower()
+        pair = pair.strip().lower()
         exchange = exchange.strip().lower()
         timeframe = timeframe.strip().lower()
         for ts in expectedTimes:
@@ -295,7 +293,7 @@ class PgPriceService:
             stmt = (
                 select(Prices)
                 .where(
-                    Prices.symbol == symbol,
+                    Prices.pair == pair,
                     Prices.exchange == exchange,
                     Prices.timeframe == timeframe,
                     Prices.timestamp == ts,

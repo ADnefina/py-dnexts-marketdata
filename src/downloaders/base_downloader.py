@@ -35,17 +35,17 @@ class BaseDownloader(AbsDownloader):
     #
     #   下载所有交易对的历史数据
     #
-    #   @param symbol       交易对      "BTC/USDT"
+    #   @param pair       交易对      "BTC/USDT"
     #   @param timeframe    K 线类型    "1d"
     #   @param since        开始时间    0
     #   @param limit        最大返回条数 1000
     #
-    def fetch_all_symbols(self, symbol, timeframe="1d", since=0, limit=1000):
+    def fetch_all_pairs(self, pair, timeframe="1d", since=0, limit=1000):
         all_ohlcv = []
 
         if 0 == since:
             priceObj = self.priceService.get_latest_price(
-                symbol, self.exchange, timeframe
+                pair, self.exchange, timeframe
             )
             if priceObj:
                 since = priceObj.timestamp
@@ -53,14 +53,14 @@ class BaseDownloader(AbsDownloader):
                 since = self.defaultSince
 
         if 0 == since:
-            raise RuntimeError("fetch_all_symbols :: invalid since")
+            raise RuntimeError("fetch_all_pairs :: invalid since")
 
         #   递归下载所有数据
         while True:
             try:
-                ohlcv = self.fetch_symbols(symbol, timeframe, since, limit)
+                ohlcv = self.fetch_pairs(pair, timeframe, since, limit)
                 if not ohlcv:
-                    print("fetch_all_symbols :: ✅ download complete")
+                    print("fetch_all_pairs :: ✅ download complete")
                     break
 
                 #   print( f"ohlcv: {ohlcv}\n\n" )
@@ -72,7 +72,7 @@ class BaseDownloader(AbsDownloader):
                 #   检查是否已经到了当前时间附近（加一个 buffer，比如一天）
                 spanMs = DatetimeUtil.string_timeframe2milliseconds(timeframe)
                 if since >= self.downloader.milliseconds() - spanMs:
-                    print("fetch_all_symbols :: 🦄 Reached recent data, done.")
+                    print("fetch_all_pairs :: 🦄 Reached recent data, done.")
                     break
 
                 #   避免 API 频率限制
@@ -80,7 +80,7 @@ class BaseDownloader(AbsDownloader):
                 time.sleep(random.uniform(3, 9))
 
             except Exception as e:
-                print(f"fetch_all_symbols :: ❌ exception {e}")
+                print(f"fetch_all_pairs :: ❌ exception {e}")
 
         #
         # self.save1d_to_csv(all_ohlcv)
@@ -89,7 +89,7 @@ class BaseDownloader(AbsDownloader):
     #
     #   下载遗失的数据
     #
-    def fetch_all_missing(self, missing, symbol: str, timeframe: str):
+    def fetch_all_missing(self, missing, pair: str, timeframe: str):
         if not isinstance(missing, list) or 0 == len(missing):
             return
         if not DatetimeUtil.is_valid_timeframe(timeframe):
@@ -103,32 +103,32 @@ class BaseDownloader(AbsDownloader):
             #   下载遗失的数据
             since = ConvertUtil.to_int(dt, 0) * 1000
             since = DatetimeUtil.align_timestamp(timestamp=since, timeframe=timeframe)
-            ohlcv = self.fetch_symbols(
-                symbol=symbol, timeframe=timeframe, since=since, limit=1
+            ohlcv = self.fetch_pairs(
+                pair=pair, timeframe=timeframe, since=since, limit=1
             )
             print(
-                f"🦄 fetch_all_missing fetch symbol={symbol},timeframe={timeframe},since={since} :: {ohlcv}"
+                f"🦄 fetch_all_missing fetch pair={pair},timeframe={timeframe},since={since} :: {ohlcv}"
             )
 
     #
     #   下载指定交易对的历史数据
     #
-    def fetch_symbols(
-        self, symbol, timeframe="1d", since=0, limit=1000
+    def fetch_pairs(
+        self, pair, timeframe="1d", since=0, limit=1000
     ) -> Optional[List[list]]:
 
         if 0 == since:
-            print("fetch_symbols :: invalid since")
+            print("fetch_pairs :: invalid since")
             return None
 
         try:
             #   下载
-            ohlcv = self.downloader.fetch_ohlcv(symbol, timeframe, since, limit)
+            ohlcv = self.downloader.fetch_ohlcv(pair, timeframe, since, limit)
 
             #   保存到数据库
             for ohlcv_item in ohlcv:
                 priceItem = PriceItem(
-                    symbol=symbol,
+                    pair=pair,
                     exchange=self.exchange,
                     timeframe=timeframe,
                     timestamp=ohlcv_item[0],
@@ -141,13 +141,13 @@ class BaseDownloader(AbsDownloader):
                 self.priceService.add_price(priceItem)
                 priceDatetime = DatetimeUtil.format_timestamp(priceItem.timestamp)
                 print(
-                    f"[{ priceDatetime }] exchange: { self.exchange }, timestamp : { priceItem.timestamp }, timeframe : { priceItem.timeframe }, symbol : { priceItem.symbol }, open : { priceItem.open}, close : { priceItem.close }"
+                    f"[{ priceDatetime }] exchange: { self.exchange }, timestamp : { priceItem.timestamp }, timeframe : { priceItem.timeframe }, pair : { priceItem.pair }, open : { priceItem.open}, close : { priceItem.close }"
                 )
 
             return ohlcv
 
         except Exception as e:
-            print(f"fetch_symbols :: exception : {e}")
+            print(f"fetch_pairs :: exception : {e}")
             return None
 
     #   保存数据到 CSV 文件
