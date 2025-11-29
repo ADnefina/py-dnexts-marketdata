@@ -1,6 +1,6 @@
 #!/bin/bash
 
-HOST="ma02"
+HOST="jp01"
 
 
 rsync -avz --delete \
