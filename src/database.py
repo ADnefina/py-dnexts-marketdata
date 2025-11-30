@@ -1,7 +1,7 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from entities.temp import Base
+from entities.base import Base
 from utils.yml_config_util import YmlConfigUtil
 
 

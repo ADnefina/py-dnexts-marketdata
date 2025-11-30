@@ -7,7 +7,7 @@ from sqlalchemy import UniqueConstraint
 from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
 
-from entities.temp import Base
+from entities.base import Base
 
 
 class Prices(Base):
