@@ -1,11 +1,8 @@
-import os
-
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.ext.declarative import declarative_base
 
-from utils import YmlConfigUtil
-from entities import Base
+from entities.base import Base
+from utils.yml_config_util import YmlConfigUtil
 
 
 #       读取环境变量

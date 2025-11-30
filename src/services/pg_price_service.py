@@ -1,15 +1,14 @@
 # user_service.py
-from datetime import datetime, timezone
 from typing import List, Optional, Tuple
 
 import pandas as pd
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from database import get_session
-from entities import Prices
-from models import PriceItem
+from entities.prices import Prices
+from models.price_item import PriceItem
 import pydash as _
 
-from utils import DatetimeUtil
+from utils.datetime_util import DatetimeUtil
 
 
 class PgPriceService:
@@ -301,7 +300,7 @@ class PgPriceService:
                 .limit(1)
             )
             result = session.execute(stmt).scalars().first()
-            if None == result:
+            if result is None:
                 #   数据库中没有查到，说明缺失期待的ts
                 missing.append(ts)
 

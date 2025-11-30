@@ -34,7 +34,7 @@ class DatetimeUtil:
     #
     @staticmethod
     def is_valid_timeframe(timeframe: str) -> bool:
-        return None != DatetimeUtil.parse_timeframe(timeframe)
+        return DatetimeUtil.parse_timeframe(timeframe) is not None
 
     #
     #   获取 timeframe 子孙结构列表

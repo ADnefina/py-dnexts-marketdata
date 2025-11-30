@@ -1,15 +1,15 @@
 {
-    // Use IntelliSense to learn about possible attributes.
-    // Hover to view descriptions of existing attributes.
-    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
-    "version": "0.2.0",
-    "configurations": [
-        {
-            "name": "Python: src/main.py",
-            "type": "python",
-            "request": "launch",
-            "program": "${workspaceFolder}/src/main.py",  // 这里指定你要调试的文件
-            "console": "integratedTerminal"  // 你可以选择 "integratedTerminal" 或 "externalTerminal"
-          }
-    ]
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Python: Run src.main_price",
+      "type": "python",
+      "request": "launch",
+      "module": "src.main_price",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/src"
+      }
+    }
+  ]
 }

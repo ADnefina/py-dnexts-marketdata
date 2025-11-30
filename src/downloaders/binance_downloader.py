@@ -1,8 +1,7 @@
 import ccxt
-import pydash as _
 
 from downloaders.base_downloader import BaseDownloader
-from utils import YmlConfigUtil
+from utils.yml_config_util import YmlConfigUtil
 
 
 #
@@ -17,9 +16,9 @@ class BinanceDownloader(BaseDownloader):
         self.exchange = "binance"
 
         #
-        enable_proxies = YmlConfigUtil.load_bool(f"proxies.enable")
-        proxies_http = YmlConfigUtil.load_string(f"proxies.http")
-        proxies_https = YmlConfigUtil.load_string(f"proxies.https")
+        enable_proxies = YmlConfigUtil.load_bool("proxies.enable")
+        proxies_http = YmlConfigUtil.load_string("proxies.http")
+        proxies_https = YmlConfigUtil.load_string("proxies.https")
 
         # 连接 Binance
         exchange_config = {
@@ -44,8 +43,8 @@ class BinanceDownloader(BaseDownloader):
 
         #
         validate_data = False
-        pairs = YmlConfigUtil.load_object(f"pairs")
-        timeframes = YmlConfigUtil.load_object(f"timeframes")
+        pairs = YmlConfigUtil.load_object("pairs")
+        timeframes = YmlConfigUtil.load_object("timeframes")
         for pair in pairs:
             exchange = pair["exchange"]
             if exchange != self.exchange:
@@ -74,7 +73,7 @@ class BinanceDownloader(BaseDownloader):
                         timeframe=timeframe,
                     )
                     if not missing:
-                        print(f"✅ 数据完整性校验通过")
+                        print("✅ 数据完整性校验通过")
                     else:
                         print(f"⚠️ 缺失数据：{missing}")
                         print(

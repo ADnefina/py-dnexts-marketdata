@@ -1,8 +1,7 @@
 import ccxt
-import pydash as _
 
 from downloaders.base_downloader import BaseDownloader
-from utils import YmlConfigUtil
+from utils.yml_config_util import YmlConfigUtil
 
 
 #
@@ -17,8 +16,8 @@ class BitstampDownloader(BaseDownloader):
         self.exchange = "bitstamp"
 
         #
-        proxies_http = YmlConfigUtil.load_string(f"proxies.http")
-        proxies_https = YmlConfigUtil.load_string(f"proxies.https")
+        proxies_http = YmlConfigUtil.load_string("proxies.http")
+        proxies_https = YmlConfigUtil.load_string("proxies.https")
 
         # 连接 Binance
         self.downloader = ccxt.bitstamp(
@@ -62,7 +61,7 @@ class BitstampDownloader(BaseDownloader):
                 timeframe=timeframe,
             )
             if not missing:
-                print(f"✅ 数据完整性校验通过")
+                print("✅ 数据完整性校验通过")
             else:
                 print(f"⚠️ 缺失数据：{missing}")
                 print(f"🌀 重新下载 {pair} {timeframe}, {since}, {limit} 数据...")

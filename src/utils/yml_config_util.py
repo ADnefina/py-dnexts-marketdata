@@ -12,7 +12,7 @@ class YmlConfigUtil:
             data = YmlConfigUtil.load()
             value = YmlConfigUtil.__get_nested_value(data, keyPath, defaultVal)
             return ConvertUtil.to_string(value, defaultVal)
-        except Exception as e:
+        except Exception as _e:
             return defaultVal
 
     @staticmethod
@@ -21,7 +21,7 @@ class YmlConfigUtil:
             data = YmlConfigUtil.load()
             value = YmlConfigUtil.__get_nested_value(data, keyPath, defaultVal)
             return ConvertUtil.to_int(value, defaultVal)
-        except Exception as e:
+        except Exception as _e:
             return defaultVal
 
     @staticmethod
@@ -30,7 +30,7 @@ class YmlConfigUtil:
             data = YmlConfigUtil.load()
             value = YmlConfigUtil.__get_nested_value(data, keyPath, defaultVal)
             return ConvertUtil.to_bool(value, defaultVal)
-        except Exception as e:
+        except Exception as _e:
             return defaultVal
 
     @staticmethod
@@ -38,7 +38,7 @@ class YmlConfigUtil:
         try:
             data = YmlConfigUtil.load()
             return YmlConfigUtil.__get_nested_value(data, keyPath, defaultVal)
-        except Exception as e:
+        except Exception as _e:
             return defaultVal
 
     @staticmethod

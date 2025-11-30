@@ -1,9 +1,5 @@
-from datetime import datetime
-
-import pandas as pd
 from database import init_db
 from downloaders.binance_downloader import BinanceDownloader
-from downloaders.bitstamp_downloader import BitstampDownloader
 
 
 def main():
