@@ -4,7 +4,7 @@ from typing import List, Optional, Tuple
 import pandas as pd
 from sqlalchemy import func, select
 from database import get_session
-from entities.prices import Prices
+from entities.temp1 import Prices
 from models.price_item import PriceItem
 import pydash as _
 
