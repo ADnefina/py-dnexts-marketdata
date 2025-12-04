@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from pydantic import BaseModel, Field, computed_field
 from typing import List, Optional
 
@@ -6,13 +6,16 @@ ISO_TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 
 class Kline(BaseModel):
+    #   必填项
     open_timestamp: int = Field(..., description="开盘时间戳（毫秒级时间戳）")
+    close_timestamp: int = Field(..., description="收盘时间戳（毫秒级时间戳）")
     open: float = Field(..., description="开盘价格")
     high: float = Field(..., description="最高价格")
     low: float = Field(..., description="最低价格")
     close: float = Field(..., description="收盘价格")
+
+    #   选填项
     volume: float = Field(0.0, description="成交额")
-    close_timestamp: int = Field(..., description="收盘时间戳（毫秒级时间戳）")
     quote_asset_volume: float = Field(0.0, description="成交额")
     number_of_trades: int = Field(0, description="成交笔数")
     taker_buy_volume: float = Field(0, description="主动买入成交量")
@@ -20,26 +23,34 @@ class Kline(BaseModel):
     ignore: str = Field(None, description="K线开盘时间（毫秒级时间戳）")
 
     # —— 自动计算的 datetime —— #
-    @computed_field
-    @property
-    def open_datetime(self) -> datetime:
-        return datetime.fromtimestamp(self.open_timestamp / 1000)
+    @computed_field(return_type=int)
+    def timestamp(self) -> int:
+        return self.open_timestamp
 
-    @computed_field
-    @property
+    # @computed_field(return_type=datetime)
+    # def datetime(self) -> datetime:
+    #     return self.open_datetime
+
+    @computed_field(return_type=datetime)
+    def open_datetime(self) -> datetime:
+        return datetime.fromtimestamp(self.open_timestamp / 1000, tz=timezone.utc)
+
+    @computed_field(return_type=datetime)
     def close_datetime(self) -> datetime:
-        return datetime.fromtimestamp(self.close_timestamp / 1000)
+        return datetime.fromtimestamp(self.close_timestamp / 1000, tz=timezone.utc)
 
     # —— 自动计算的格式化字符串 —— #
-    @computed_field
-    @property
-    def open_datetime_str(self, fmt=ISO_TIME_FORMAT) -> str:
-        return self.open_datetime.strftime(fmt)
+    @computed_field(return_type=str)
+    def open_datetime_str(self) -> str:
+        return datetime.fromtimestamp(
+            self.open_timestamp / 1000, tz=timezone.utc
+        ).strftime(ISO_TIME_FORMAT)
 
-    @computed_field
-    @property
-    def close_datetime_str(self, fmt=ISO_TIME_FORMAT) -> str:
-        return self.close_datetime.strftime(fmt)
+    @computed_field(return_type=str)
+    def close_datetime_str(self) -> str:
+        return datetime.fromtimestamp(
+            self.close_timestamp / 1000, tz=timezone.utc
+        ).strftime(ISO_TIME_FORMAT)
 
 
 def is_valid_kline(item: Kline) -> Optional[List[str]]:

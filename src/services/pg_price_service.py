@@ -2,13 +2,13 @@
 from typing import List, Optional, Tuple
 
 import pandas as pd
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from database import get_session
 from entities.prices import Prices
 from models.price_item import PriceItem
 import pydash as _
 
-from utils.datetime_util import DatetimeUtil
+from utils.timeframe_util import TimeframeUtil
 
 
 class PgPriceService:
@@ -28,27 +28,39 @@ class PgPriceService:
         if existedItem is not None:
             return False
 
-        #   获取数据库会话
-        session = get_session()
-
-        #    创建新价格对象
-        newPrice = Prices()
-        newPrice.pair = price.pair.strip().lower()
-        newPrice.exchange = price.exchange.strip().lower()
-        newPrice.timeframe = price.timeframe.strip().lower()
-        newPrice.timestamp = price.timestamp
-        newPrice.open = price.open
-        newPrice.high = price.high
-        newPrice.low = price.low
-        newPrice.close = price.close
-        newPrice.volume = price.volume
-
-        #   添加到数据库会话
-        session.add(newPrice)
-        session.commit()
-
-        #   关闭会话
-        session.close()
+        with get_session() as session:
+            with session.begin():  # 自动事务管理
+                res = session.execute(
+                    text(
+                        """
+                        INSERT INTO prices 
+                            ( pair,   exchange,  timeframe,  timestamp,  open_timestamp,  close_timestamp,   open_datetime,   close_datetime,  open,  high,  low,  close,  volume )
+                        VALUES 
+                            ( :pair, :exchange, :timeframe, :timestamp, :open_timestamp, :close_timestamp,  :open_datetime,  :close_datetime, :open, :high, :low, :close, :volume )
+                        ON CONFLICT 
+                            ( pair, exchange, timeframe, timestamp )
+                        DO UPDATE SET pair = EXCLUDED.pair  -- 💚 并不实际修改数据
+                        RETURNING id                            -- 💚 无论是否有冲突，都会返回 id
+                        """
+                    ),
+                    {
+                        "pair": price.pair.strip().lower(),
+                        "exchange": price.exchange.strip().lower(),
+                        "timeframe": price.timeframe.strip().lower(),
+                        "timestamp": price.timestamp,
+                        "open_timestamp": price.open_timestamp,
+                        "close_timestamp": price.close_timestamp,
+                        "open_datetime": price.open_datetime,
+                        "close_datetime": price.close_datetime,
+                        "open": price.open,
+                        "high": price.high,
+                        "low": price.low,
+                        "close": price.close,
+                        "volume": price.volume,
+                    },
+                )
+                row = res.first()
+                return row[0] if row else None
 
         return True
 
@@ -65,34 +77,32 @@ class PgPriceService:
                 f"PriceService.get_price_item :: invalid exchange: {exchange}"
             )
 
-        if not DatetimeUtil.is_valid_timeframe(timeframe):
+        if not TimeframeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
                 f"PriceService.get_price_item :: invalid timeframe: {timeframe}"
             )
 
-        #   获取数据库会话
-        session = get_session()
-
-        #
-        stmt = (
-            select(Prices)
-            .where(
-                Prices.pair == pair.strip().lower(),
-                Prices.exchange == exchange.strip().lower(),
-                Prices.timeframe == timeframe.strip().lower(),
-                Prices.timestamp == timestamp,
+        with get_session() as session:
+            # 使用 ORM 查询
+            stmt = (
+                select(Prices)
+                .where(
+                    Prices.pair == pair.strip().lower(),
+                    Prices.exchange == exchange.strip().lower(),
+                    Prices.timeframe == timeframe.strip().lower(),
+                    Prices.timestamp == timestamp,
+                )
+                .order_by(Prices.timestamp.desc())
+                .limit(1)
             )
-            .order_by(Prices.timestamp.desc())
-            .limit(1)
-        )
-
-        result = session.execute(stmt).scalars().first()
-
-        #   关闭会话
-        session.close()
-
-        #   返回查询结果
-        return result
+            row = (
+                session.execute(stmt).scalars().first()
+            )  # .scalars() 返回 ORM 映射对象
+            if row:
+                # row 会自动映射为 Prices
+                return row
+        #
+        return None
 
     #
     #   get price list
@@ -116,7 +126,7 @@ class PgPriceService:
                 f"PriceService.get_price_list :: invalid exchange: {exchange}"
             )
 
-        if not DatetimeUtil.is_valid_timeframe(timeframe):
+        if not TimeframeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
                 f"PriceService.get_price_list :: invalid timeframe: {timeframe}"
             )
@@ -124,30 +134,25 @@ class PgPriceService:
         #
         offset = (page - 1) * pageSize
 
-        #   获取数据库会话
-        session = get_session()
-
-        #   构造查询语句
-        stmt = (
-            select(Prices)
-            .where(
-                Prices.pair == pair.strip().lower(),
-                Prices.exchange == exchange.strip().lower(),
-                Prices.timeframe == timeframe.strip().lower(),
+        with get_session() as session:
+            # 使用 ORM 查询
+            stmt = (
+                select(Prices)
+                .where(
+                    Prices.pair == pair.strip().lower(),
+                    Prices.exchange == exchange.strip().lower(),
+                    Prices.timeframe == timeframe.strip().lower(),
+                )
+                .order_by(Prices.timestamp.desc())
+                .offset(offset)
+                .limit(pageSize)
             )
-            .order_by(Prices.timestamp.desc())  # 可以根据需求改成升序
-            .offset(offset)
-            .limit(pageSize)
-        )
-
-        #   执行查询语句
-        result = session.execute(stmt).scalars().all()
-
-        #   关闭会话
-        session.close()
-
-        #   返回查询结果
-        return result
+            row = session.execute(stmt).scalars().all()  # .scalars() 返回 ORM 映射对象
+            if row:
+                # row 会自动映射为 Prices
+                return row
+        #
+        return None
 
     #
     def get_latest_price(
@@ -162,33 +167,31 @@ class PgPriceService:
                 f"PriceService.get_latest_price :: invalid exchange: {exchange}"
             )
 
-        if not DatetimeUtil.is_valid_timeframe(timeframe):
+        if not TimeframeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
                 f"PriceService.get_latest_price :: invalid timeframe: {timeframe}"
             )
 
-        #   获取数据库会话
-        session = get_session()
-
-        #
-        stmt = (
-            select(Prices)
-            .where(
-                Prices.pair == pair.strip().lower(),
-                Prices.exchange == exchange.strip().lower(),
-                Prices.timeframe == timeframe.strip().lower(),
+        with get_session() as session:
+            # 使用 ORM 查询
+            stmt = (
+                select(Prices)
+                .where(
+                    Prices.pair == pair.strip().lower(),
+                    Prices.exchange == exchange.strip().lower(),
+                    Prices.timeframe == timeframe.strip().lower(),
+                )
+                .order_by(Prices.timestamp.desc())
+                .limit(1)
             )
-            .order_by(Prices.timestamp.desc())
-            .limit(1)
-        )
-
-        result = session.execute(stmt).scalars().first()
-
-        #   关闭会话
-        session.close()
-
-        #   返回查询结果
-        return result
+            row = (
+                session.execute(stmt).scalars().first()
+            )  # .scalars() 返回 ORM 映射对象
+            if row:
+                # row 会自动映射为 Prices
+                return row
+        #
+        return None
 
     #
     #   查询指定 pair, exchange, timeframe 的时间范围
@@ -205,28 +208,23 @@ class PgPriceService:
                 f"PriceService.get_time_range :: invalid exchange: {exchange}"
             )
 
-        if not DatetimeUtil.is_valid_timeframe(timeframe):
+        if not TimeframeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
                 f"PriceService.get_time_range :: invalid timeframe: {timeframe}"
             )
 
         #   获取数据库会话
-        session = get_session()
-
-        # 假设你已有一个 SQLAlchemy Session 对象 session
-        stmt = select(func.min(Prices.timestamp), func.max(Prices.timestamp)).where(
-            Prices.pair == pair.strip().lower(),
-            Prices.exchange == exchange.strip().lower(),
-            Prices.timeframe == timeframe.strip().lower(),
-        )
-        result = session.execute(stmt).one_or_none()
-
-        #   关闭会话
-        session.close()
-
-        #   情况 1：result 本身为 None（极端情况）
-        if result is None:
-            return None
+        result = None
+        with get_session() as session:
+            # 假设你已有一个 SQLAlchemy Session 对象 session
+            stmt = select(func.min(Prices.timestamp), func.max(Prices.timestamp)).where(
+                Prices.pair == pair.strip().lower(),
+                Prices.exchange == exchange.strip().lower(),
+                Prices.timeframe == timeframe.strip().lower(),
+            )
+            result = session.execute(stmt).one_or_none()
+            if result is None:
+                return None
 
         #
         minTimestamp, maxTimestamp = result
@@ -255,7 +253,7 @@ class PgPriceService:
                 f"PriceService.validate_data_integrity :: invalid exchange: {exchange}"
             )
 
-        if not DatetimeUtil.is_valid_timeframe(timeframe):
+        if not TimeframeUtil.is_valid_timeframe(timeframe):
             raise ValueError(
                 f"PriceService.validate_data_integrity :: invalid timeframe: {timeframe}"
             )
@@ -272,39 +270,35 @@ class PgPriceService:
             return []
 
         #   获取数据库会话
-        session = get_session()
-
-        #   构造期望的时间序列
-        utcStartDatetime = pd.to_datetime(startTime, unit="ms", utc=True)
-        utcEndDatetime = pd.to_datetime(endTime, unit="ms", utc=True)
-        expectedTimes = pd.date_range(
-            start=utcStartDatetime, end=utcEndDatetime, freq=timeframe
-        )
-
-        #   定义缺失的 timestamp 列表
         missing: List[int] = []
-        pair = pair.strip().lower()
-        exchange = exchange.strip().lower()
-        timeframe = timeframe.strip().lower()
-        for ts in expectedTimes:
-            ts = ts.timestamp() * 1000
-            ts = DatetimeUtil.align_timestamp(timestamp=ts, timeframe=timeframe)
-            stmt = (
-                select(Prices)
-                .where(
-                    Prices.pair == pair,
-                    Prices.exchange == exchange,
-                    Prices.timeframe == timeframe,
-                    Prices.timestamp == ts,
-                )
-                .limit(1)
+        with get_session() as session:
+            #   构造期望的时间序列
+            utcStartDatetime = pd.to_datetime(startTime, unit="ms", utc=True)
+            utcEndDatetime = pd.to_datetime(endTime, unit="ms", utc=True)
+            expectedTimes = pd.date_range(
+                start=utcStartDatetime, end=utcEndDatetime, freq=timeframe
             )
-            result = session.execute(stmt).scalars().first()
-            if result is None:
-                #   数据库中没有查到，说明缺失期待的ts
-                missing.append(ts)
 
-        #   关闭会话
-        session.close()
-
+            #   定义缺失的 timestamp 列表
+            pair = pair.strip().lower()
+            exchange = exchange.strip().lower()
+            timeframe = timeframe.strip().lower()
+            for ts in expectedTimes:
+                ts = ts.timestamp() * 1000
+                ts = TimeframeUtil.align_timestamp(timestamp=ts, timeframe=timeframe)
+                stmt = (
+                    select(Prices)
+                    .where(
+                        Prices.pair == pair,
+                        Prices.exchange == exchange,
+                        Prices.timeframe == timeframe,
+                        Prices.timestamp == ts,
+                    )
+                    .limit(1)
+                )
+                result = session.execute(stmt).scalars().first()
+                if result is None:
+                    #   数据库中没有查到，说明缺失期待的ts
+                    missing.append(ts)
+        #
         return missing

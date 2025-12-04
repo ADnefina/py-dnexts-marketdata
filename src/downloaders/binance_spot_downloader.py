@@ -1,19 +1,23 @@
+from typing import List, Optional
 import ccxt
 
 from downloaders.base_downloader import BaseDownloader
+from models.price_item import PriceItem
+from utils.datetime_util import DatetimeUtil
+from utils.log_util import LogUtil
+from utils.sys_util import SysUtil
+from utils.timeframe_util import TimeframeUtil
+from utils.type_util import TypeUtil
 from utils.yml_config_util import YmlConfigUtil
 
 
-#
-#   class BinanceDownloader
-#
-class BinanceDownloader(BaseDownloader):
+class BinanceSpotDownloader(BaseDownloader):
     def __init__(self):
 
         super().__init__()
 
         # 交易所名称
-        self.exchange = "binance"
+        self.exchange = "binance-spot"
 
         #
         enable_proxies = YmlConfigUtil.load_bool("proxies.enable")
@@ -34,7 +38,19 @@ class BinanceDownloader(BaseDownloader):
                 "https": proxies_https,
             }
         self.downloader = ccxt.binance(exchange_config)
-        self.defaultSince = self.downloader.parse8601("2017-01-01T80:00:00Z")
+
+        # v1 = self.downloader.parse8601("2017-01-01T00:00:00Z")
+        self.default_since = DatetimeUtil.iso_to_timestamp(
+            src_time="2017-01-01 00:00:00"
+        )
+
+    def get_rate_limit(self) -> int:
+        """
+        交易所频率限制，防止被封。整数属性（单位：毫秒）
+        交易所请求的最小时间间隔，防止你请求过快被交易所封 IP
+        API 的默认值是 50 毫秒
+        """
+        return self.downloader.rateLimit
 
     #   start
     def start(self):
@@ -95,3 +111,42 @@ class BinanceDownloader(BaseDownloader):
 
     def validate(self):
         pass
+
+    def fetch_klines(
+        self,
+        pair: str,
+        timeframe: str,
+        since: int,
+        limit: int = 1000,
+    ) -> Optional[List[PriceItem]]:
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
+        if not TypeUtil.is_non_empty_str(pair):
+            raise ValueError(f"{ method_name } :: invalid pair={ pair }")
+        if not TimeframeUtil.is_valid_timeframe(timeframe=timeframe):
+            raise ValueError(f"{ method_name } :: invalid timeframe={ timeframe }")
+        if not DatetimeUtil.is_valid_millisecond_timestamp(timestamp=since):
+            raise ValueError(f"{ method_name } :: invalid since={ since }")
+        if not TypeUtil.is_int(limit) or limit <= 0:
+            raise ValueError(f"{ method_name } :: invalid limit={ limit }")
+
+        try:
+            ohlcv_list = self.downloader.fetch_ohlcv(pair, timeframe, since, limit)
+            return [
+                PriceItem(
+                    pair=pair,
+                    exchange=self.exchange,
+                    timeframe=timeframe,
+                    open_timestamp=ohlcv_item[0],
+                    close_timestamp=ohlcv_item[0],
+                    open=ohlcv_item[1],
+                    high=ohlcv_item[2],
+                    low=ohlcv_item[3],
+                    close=ohlcv_item[4],
+                    volume=ohlcv_item[5],
+                )
+                for ohlcv_item in ohlcv_list
+            ]
+        except Exception as e:
+            LogUtil.exception(f"{ method_name } :: exception={ str(e) }")
+        #
+        return None

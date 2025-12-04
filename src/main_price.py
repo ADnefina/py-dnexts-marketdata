@@ -1,15 +1,15 @@
-from database import init_db
-from downloaders.binance_downloader import BinanceDownloader
+from downloaders.binance_futures_downloader import BinanceFuturesDownloader
+from downloaders.binance_spot_downloader import BinanceSpotDownloader
 
 
 def main():
-    # 初始化数据库，创建所有表
-    init_db()
-    print("Database initialized!")
 
     # 其他启动逻辑
-    binance = BinanceDownloader()
+    binance = BinanceFuturesDownloader()
     binance.start()
+
+    # binance = BinanceSpotDownloader()
+    # binance.start()
 
     # bitstamp = BitstampDownloader()
     # bitstamp.start()

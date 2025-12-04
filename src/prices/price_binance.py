@@ -24,6 +24,7 @@ class PriceBinance:
     def __init__(self):
         super().__init__()
 
+        method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
         # U本位永续合约 (UMFutures)
         base_url = YmlConfigUtil.load_string(
             "brokers.binance.base_url", "https://api.binance.com"
@@ -31,17 +32,11 @@ class PriceBinance:
         api_key = YmlConfigUtil.load_string("brokers.binance.api_key", "")
         api_secret = YmlConfigUtil.load_string("brokers.binance.api_secret", "")
         if not TypeUtil.is_non_empty_str(base_url):
-            raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid base_url={ base_url }"
-            )
+            raise ValueError(f"{ method_name } :: invalid base_url={ base_url }")
         if not TypeUtil.is_non_empty_str(api_key):
-            raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid api_key={ api_key }"
-            )
+            raise ValueError(f"{ method_name } :: invalid api_key={ api_key }")
         if not TypeUtil.is_non_empty_str(api_secret):
-            raise ValueError(
-                f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() } :: invalid api_secret={ api_secret }"
-            )
+            raise ValueError(f"{ method_name } :: invalid api_secret={ api_secret }")
 
         # 创建客户端
         self.client = UMFutures(key=api_key, secret=api_secret, base_url=base_url)
@@ -189,8 +184,10 @@ class PriceBinance:
             limit       -
         """
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
-        symbol_info: SymbolInfo = self.query_symbol_info(symbol=symbol)
-        if symbol_info is None:
+        # symbol_info: SymbolInfo = self.query_symbol_info(symbol=symbol)
+        # if symbol_info is None:
+        #     raise ValueError(f"{ method_name } :: invalid symbol={ symbol }")
+        if not TypeUtil.is_non_empty_str(symbol):
             raise ValueError(f"{ method_name } :: invalid symbol={ symbol }")
         if not self.is_valid_interval(interval=interval):
             raise ValueError(f"{ method_name } :: invalid interval={ interval }")

@@ -8,9 +8,11 @@ from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
 
 from entities.base import Base
+from entities.commons.registry import mapper_registry
 
 
-class Prices(Base):
+@mapper_registry.mapped_as_dataclass
+class Prices:
     __tablename__ = "prices"
     __table_args__ = (
         UniqueConstraint(
@@ -33,6 +35,10 @@ class Prices(Base):
 
     #       timestamp
     timestamp: Mapped[int] = mapped_column(BigInteger)
+    open_timestamp: Mapped[int] = mapped_column(BigInteger)
+    close_timestamp: Mapped[int] = mapped_column(BigInteger)
+    open_datetime: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    close_datetime: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     #       10 位数字，小数点后保留 2 位
     open: Mapped[Decimal] = mapped_column(Numeric(10, 2))
@@ -41,9 +47,22 @@ class Prices(Base):
     close: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     volume: Mapped[Decimal] = mapped_column(Numeric(10, 2))
 
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    #
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=func.now(),
+        init=False,  # 🥚 不放到 dataclass __init__ 参数里，配合 @mapper_registry.mapped_as_dataclass
+    )
+
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+        default=func.now(),
+        init=False,  # 🥚 不放到 dataclass __init__ 参数里，配合 @mapper_registry.mapped_as_dataclass
     )
 
     def __repr__(self) -> str:

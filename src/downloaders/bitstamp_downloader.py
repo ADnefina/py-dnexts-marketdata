@@ -32,7 +32,7 @@ class BitstampDownloader(BaseDownloader):
                 "enableRateLimit": True,
             }
         )
-        self.defaultSince = self.downloader.parse8601("2011-08-18T08:00:00Z")
+        self.default_since = self.downloader.parse8601("2011-08-18T08:00:00Z")
 
     #   start
     def start(self):

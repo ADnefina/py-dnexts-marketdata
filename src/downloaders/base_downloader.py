@@ -7,6 +7,7 @@ from models.price_item import PriceItem
 from services.pg_price_service import PgPriceService
 from utils.convert_util import ConvertUtil
 from utils.datetime_util import DatetimeUtil
+from utils.timeframe_util import TimeframeUtil
 
 
 class BaseDownloader(AbsDownloader):
@@ -21,7 +22,10 @@ class BaseDownloader(AbsDownloader):
 
         # 连接具体的交易所
         self.downloader = None
-        self.defaultSince = None
+        self.default_since = None
+
+    def get_rate_limit(self) -> int:
+        pass
 
     def start(self):
         pass
@@ -30,6 +34,9 @@ class BaseDownloader(AbsDownloader):
         pass
 
     def validate(self):
+        pass
+
+    def fetch_klines(self, pair: str, timeframe: str, since: int, limit: int):
         pass
 
     #
@@ -50,7 +57,7 @@ class BaseDownloader(AbsDownloader):
             if priceObj:
                 since = priceObj.timestamp
             else:
-                since = self.defaultSince
+                since = self.default_since
 
         if 0 == since:
             raise RuntimeError("fetch_all_pairs :: invalid since")
@@ -58,7 +65,7 @@ class BaseDownloader(AbsDownloader):
         #   递归下载所有数据
         while True:
             try:
-                ohlcv = self.fetch_pairs(pair, timeframe, since, limit)
+                ohlcv: List[PriceItem] = self.fetch_pairs(pair, timeframe, since, limit)
                 if not ohlcv:
                     print("fetch_all_pairs :: ✅ download complete")
                     break
@@ -67,16 +74,20 @@ class BaseDownloader(AbsDownloader):
                 all_ohlcv.extend(ohlcv)
 
                 #   更新新的开始时间
-                since = ohlcv[-1][0]
+                since = ohlcv[-1].timestamp
+
+                #   当前时间的毫秒时间戳
+                now_milliseconds = int(time.time() * 1000)
 
                 #   检查是否已经到了当前时间附近（加一个 buffer，比如一天）
-                spanMs = DatetimeUtil.string_timeframe2milliseconds(timeframe)
-                if since >= self.downloader.milliseconds() - spanMs:
+                spanMs = TimeframeUtil.timeframe2milliseconds(timeframe=timeframe)
+                if since >= now_milliseconds - spanMs:
                     print("fetch_all_pairs :: 🦄 Reached recent data, done.")
                     break
 
                 #   避免 API 频率限制
-                time.sleep(self.downloader.rateLimit / 1000)
+                sleep_second = self.get_rate_limit() / 1000
+                time.sleep(sleep_second)
                 time.sleep(random.uniform(3, 9))
 
             except Exception as e:
@@ -92,7 +103,7 @@ class BaseDownloader(AbsDownloader):
     def fetch_all_missing(self, missing, pair: str, timeframe: str):
         if not isinstance(missing, list) or 0 == len(missing):
             return
-        if not DatetimeUtil.is_valid_timeframe(timeframe):
+        if not TimeframeUtil.is_valid_timeframe(timeframe):
             return
 
         #   loop
@@ -102,7 +113,7 @@ class BaseDownloader(AbsDownloader):
 
             #   下载遗失的数据
             since = ConvertUtil.to_int(dt, 0) * 1000
-            since = DatetimeUtil.align_timestamp(timestamp=since, timeframe=timeframe)
+            since = TimeframeUtil.align_timestamp(timestamp=since, timeframe=timeframe)
             ohlcv = self.fetch_pairs(
                 pair=pair, timeframe=timeframe, since=since, limit=1
             )
@@ -115,7 +126,7 @@ class BaseDownloader(AbsDownloader):
     #
     def fetch_pairs(
         self, pair, timeframe="1d", since=0, limit=1000
-    ) -> Optional[List[list]]:
+    ) -> Optional[List[PriceItem]]:
 
         if 0 == since:
             print("fetch_pairs :: invalid since")
@@ -123,28 +134,22 @@ class BaseDownloader(AbsDownloader):
 
         try:
             #   下载
-            ohlcv = self.downloader.fetch_ohlcv(pair, timeframe, since, limit)
+            ohlcv_list: List[PriceItem] = self.fetch_klines(
+                pair=pair,
+                timeframe=timeframe,
+                since=since,
+                limit=limit,
+            )
+            if ohlcv_list:
+                #   保存到数据库
+                for ohlcv_item in ohlcv_list:
+                    self.priceService.add_price(price=ohlcv_item)
+                    priceDatetime = DatetimeUtil.format_timestamp(ohlcv_item.timestamp)
+                    print(
+                        f"[{ priceDatetime }] exchange: { self.exchange }, timestamp : { ohlcv_item.timestamp }, timeframe : { ohlcv_item.timeframe }, pair : { ohlcv_item.pair }, open : { ohlcv_item.open}, close : { ohlcv_item.close }"
+                    )
 
-            #   保存到数据库
-            for ohlcv_item in ohlcv:
-                priceItem = PriceItem(
-                    pair=pair,
-                    exchange=self.exchange,
-                    timeframe=timeframe,
-                    timestamp=ohlcv_item[0],
-                    open=ohlcv_item[1],
-                    high=ohlcv_item[2],
-                    low=ohlcv_item[3],
-                    close=ohlcv_item[4],
-                    volume=ohlcv_item[5],
-                )
-                self.priceService.add_price(priceItem)
-                priceDatetime = DatetimeUtil.format_timestamp(priceItem.timestamp)
-                print(
-                    f"[{ priceDatetime }] exchange: { self.exchange }, timestamp : { priceItem.timestamp }, timeframe : { priceItem.timeframe }, pair : { priceItem.pair }, open : { priceItem.open}, close : { priceItem.close }"
-                )
-
-            return ohlcv
+            return ohlcv_list
 
         except Exception as e:
             print(f"fetch_pairs :: exception : {e}")
