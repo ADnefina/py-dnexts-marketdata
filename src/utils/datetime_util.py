@@ -1,235 +1,169 @@
-from datetime import datetime
-from typing import List, Optional, Tuple
+from datetime import datetime, timezone
+from typing import Any, List, Tuple, Union
 
+import numpy as np
 import pytz
-import re
-import pydash as _
 
-from utils.log_util import LogUtil
+from utils.type_util import TypeUtil
 
 
 class DatetimeUtil:
 
     @staticmethod
+    def is_valid_millisecond_timestamps(
+        timestamps: Union[List[Any], Tuple[Any], np.ndarray],
+    ) -> bool:
+        #   支持 Tuple、np.ndarray
+        if isinstance(timestamps, tuple):
+            timestamps = list(timestamps)
+        elif isinstance(timestamps, np.ndarray):
+            timestamps = timestamps.tolist()
+
+        if not isinstance(timestamps, list):
+            return False
+        return all(DatetimeUtil.is_valid_millisecond_timestamp(ts) for ts in timestamps)
+
+    @staticmethod
+    def is_valid_millisecond_timestamp(timestamp: Any) -> bool:
+        try:
+            # 判断类型
+            if not TypeUtil.is_number(timestamp):
+                return False
+
+            # 转换 2010-01-01 为毫秒时间戳
+            min_ts = int(datetime(2000, 1, 1).timestamp() * 1000)
+
+            # 当前时间
+            now = datetime.now()
+            max_ts = int(now.timestamp() * 1000)  # 当前时间的毫秒时间戳
+
+            # 判断范围
+            if min_ts <= timestamp <= max_ts:
+                return True
+            else:
+                return False
+        except Exception:
+            return False
+
+    @staticmethod
+    def is_valid_iso_datetime(s: str, fmt: str = "%Y-%m-%d %H:%M:%S") -> bool:
+        """
+        print(is_valid_iso_datetime("2021-11-15 00:00:00"))  # True
+        print(is_valid_iso_datetime("2021/11/15 00:00:00"))  # False
+        print(is_valid_iso_datetime("2021-11-15T00:00:00"))  # False
+        """
+        try:
+            datetime.strptime(s, fmt)
+            return True
+        except ValueError:
+            return False
+
+    @staticmethod
     def format_timestamp(
-        timestamp, timezone="Asia/Shanghai", fmt="%Y-%m-%d %H:%M:%S"
+        timestamp, timezone_str="Asia/Shanghai", fmt="%Y-%m-%d %H:%M:%S"
     ) -> str:
         #   判断是否是毫秒级时间戳（大于当前时间戳 * 10）
         if timestamp > 1e12:
             timestamp = timestamp / 1000
 
-        #   创建 datetime 对象（UTC）
-        dtUtc = datetime.utcfromtimestamp(timestamp).replace(tzinfo=pytz.utc)
+        #   创建 timezone-aware 的 UTC 时间
+        dt_utc = datetime.fromtimestamp(timestamp, tz=timezone.utc)
 
-        #   转换到东八区（中国时间）
-        dtObject = dtUtc.astimezone(pytz.timezone(timezone))
+        #   转换到指定时区
+        target_timezone = pytz.timezone(timezone_str)
+        dt_local = dt_utc.astimezone(target_timezone)
 
         #   格式化输出
-        formatted = dtObject.strftime(fmt)
-
-        return formatted
-
-    #
-    #   是否是有效的 timeframe，例如：'1D', '4h', '30m', '1W', '1M'
-    #
-    @staticmethod
-    def is_valid_timeframe(timeframe: str) -> bool:
-        return DatetimeUtil.parse_timeframe(timeframe) is not None
-
-    #
-    #   获取 timeframe 子孙结构列表
-    #   30m - 30分钟
-    #   1n  - 一个月，等于常规的 1M
-    #   1y  - 一个年
-    #
-    @staticmethod
-    def get_timeframe_descendants() -> List[str]:
-        # return ["5m", "15m", "30m", "1h", "4h", "1d", "1w", "1n", "1y"]
-        return ["30m", "1h", "4h", "1d", "1w", "1n", "1y"]
+        return dt_local.strftime(fmt)
 
     @staticmethod
-    def is_min_timeframe(timeframe: str) -> bool:
-        if not DatetimeUtil.is_valid_timeframe(timeframe):
-            return False
+    def format_utc_timestamp(timestamp, fmt="%Y-%m-%d %H:%M:%S") -> str:
+        return DatetimeUtil.format_timestamp(
+            timestamp=timestamp, timezone_str="UTC", fmt=fmt
+        )
 
-        timeframe = timeframe.strip().lower()
-        return timeframe == DatetimeUtil.get_timeframe_descendants()[0]
-
-    #
-    #   检查是否是支持的 timeframe
-    #
     @staticmethod
-    def is_supported_timeframe(timeframe: str) -> bool:
-        if not DatetimeUtil.is_valid_timeframe(timeframe):
-            return False
-
-        timeframe = timeframe.strip().lower()
-        return timeframe in DatetimeUtil.get_timeframe_descendants()
-
-    #
-    #
-    #
-    @staticmethod
-    def get_timeframe_window_size(timeframe: str) -> Tuple[int, int]:
-        """
-        根据 timeframe 获取窗口尺寸
-
-        Returns:
-            Tuple[int, int]: 返回一个包含两个整数的元组，
-            第一个是 min，第二个是 max
-        """
-        if not DatetimeUtil.is_supported_timeframe(timeframe):
-            return (0, 0)
-
-        windowSizeDict = {
-            "1m": (
-                300,
-                600,
-            ),  #   数小时 ～ 半天，高频波浪，波动剧烈，需较复杂规则支持判断
-            "15m": (200, 300),  #   1 ～ 2天，适合日内交易者识别较小级别波浪
-            "30m": (150, 250),  #   2 ～ 4天，高频波浪结构的主要特征判断
-            "1h": (100, 180),  #   4天 ～ 7天，短线交易判断主要推动浪走势
-            "4h": (80, 120),  #   2周 ～ 3周，中短线操作常用，适合 swing 交易策略
-            "1d": (50, 80),  #    约2 ～ 4个月，常用于交易级别的五浪分析
-            "1w": (20, 40),  #    约半年 ～ 10个月，中长期推动浪，识别趋势启动和终结
-            "1n": (10, 20),  # 约 1 ～ 2 年，超长期波浪结构，适合宏观判断牛熊周期
-        }
-
-        timeframe = timeframe.strip().lower()
-        if timeframe in windowSizeDict:
-            return windowSizeDict[timeframe]
-
-        return (0, 0)
-
-    #
-    #   查找父级 timeframe
-    #
-    @staticmethod
-    def get_parent_timeframe(timeframe: str) -> Optional[str]:
-        if not DatetimeUtil.is_valid_timeframe(timeframe):
-            return None
-
-        #   ["5m", "15m", "30m", "1h", "4h", "1d", "1w", "1n", "1y"]
-        tfList = DatetimeUtil.get_timeframe_descendants()
-        timeframe = timeframe.strip().lower()
-        try:
-            tf_list_len = len(tfList)
-            index = tfList.index(timeframe)
-            if index >= tf_list_len - 1:
-                #   已经是最后一个，无 parent
-                return None
-            elif index >= 0:
-                return tfList[index + 1]
-            else:
-                return None
-        except ValueError:
-            return None
-
-    #
-    #   查找子级 timeframe
-    #
-    @staticmethod
-    def get_child_timeframe(timeframe: str) -> Optional[str]:
-        if not DatetimeUtil.is_valid_timeframe(timeframe):
-            return None
-
-        #   ["5m", "15m", "30m", "1h", "4h", "1d", "1w", "1n", "1y"]
-        tfList = DatetimeUtil.get_timeframe_descendants()
-        timeframe = timeframe.strip().lower()
-        try:
-            tf_list_len = len(tfList)
-            index = tfList.index(timeframe)
-            if index <= 0:
-                #   已经是最小，无 child
-                return None
-            elif index < tf_list_len - 1:
-                #   返回小一个 index 的值，即 child
-                return tfList[index - 1]
-            else:
-                return None
-        except ValueError:
-            return None
-
-    #
-    #   获取时间单位
-    #
-    @staticmethod
-    def get_time_units() -> dict:
-        return {
-            "s": 1000,
-            "m": 60 * 1000,
-            "h": 60 * 60 * 1000,
-            "H": 60 * 60 * 1000,
-            "d": 24 * 60 * 60 * 1000,
-            "D": 24 * 60 * 60 * 1000,
-            "W": 7 * 24 * 60 * 60 * 1000,
-            "w": 7 * 24 * 60 * 60 * 1000,
-            "M": 30 * 24 * 60 * 60 * 1000,  # 近似一个月为30天
-            "n": 30 * 24 * 60 * 60 * 1000,  # 近似一个月为30天
-        }
-
-    #
-    #   检测是否是有效的时间单位
-    #
-    def is_valid_time_unit(unit: str) -> bool:
-        return unit in DatetimeUtil.get_time_units()
-
-    #
-    #   解析 timeframe
-    #
-    def parse_timeframe(timeframe: str) -> Optional[Tuple[int, str]]:
-        match = re.fullmatch(r"(\d+)([a-zA-Z]+)", timeframe)
-        if not match:
-            LogUtil.debug(
-                f"DatetimeUtil.parse_timeframe :: invalid time format ({timeframe})"
-            )
-            return None
-
-        value, unit = match.groups()
-        value = int(value)
-        if not DatetimeUtil.is_valid_time_unit(unit):
-            LogUtil.debug(
-                f"DatetimeUtil.parse_timeframe :: not supported time unit ({unit})"
-            )
-            return None
-
-        return value, unit
-
-    #
-    #   将类似 '1D', '4h', '30m', '1W', '1M' 等时间字符串转换为毫秒数
-    #   支持单位：s, m, h, d
-    #
-    #   e.g.:
-    #   print(DatetimeUtil.string_time2milliseconds("1D"))  # 86400000
-    #   print(DatetimeUtil.string_time2milliseconds("4h"))  # 14400000
-    #   print(DatetimeUtil.string_time2milliseconds("30m")) # 1800000
-    #
-    @staticmethod
-    def string_timeframe2milliseconds(timeframe: str) -> Optional[int]:
-
-        parsed = DatetimeUtil.parse_timeframe(timeframe)
-        if parsed is None:
-            return None
-
-        value, unit = parsed
-        timeUnits = DatetimeUtil.get_time_units()
-        return value * timeUnits[unit]
-
-    #
-    #   时间对其：
-    #   剥离掉余数，保留当前 timeframe 的整数倍
-    #
-    @staticmethod
-    def align_timestamp(timestamp: int, timeframe: str) -> int:
-        if not _.is_number(timestamp):
+    def iso_to_timestamps(
+        src_times: List[Union[str, datetime]],
+        timezone_str="UTC",
+        fmt="%Y-%m-%d %H:%M:%S",
+        return_millisecond: bool = True,
+    ) -> List[int]:
+        if not isinstance(src_times, list):
             raise ValueError(
-                f"DatetimeUtil.alignTimestamp :: invalid timestamp : {timestamp}"
+                f"DatetimeUtil.iso_to_timestamps :: invalid src_times={ src_times }"
             )
-        if not DatetimeUtil.is_valid_timeframe(timeframe):
+
+        timestamps = []
+        for src_time in src_times:
+            if not isinstance(src_time, str) and not isinstance(src_time, datetime):
+                raise ValueError(
+                    f"DatetimeUtil.iso_to_timestamps :: invalid src_times={ src_times }, src_time={ src_time }"
+                )
+            timestamps.append(
+                DatetimeUtil.iso_to_timestamp(
+                    src_time=src_time,
+                    timezone_str=timezone_str,
+                    fmt=fmt,
+                    return_millisecond=return_millisecond,
+                )
+            )
+        #
+        return timestamps
+
+    @staticmethod
+    def iso_to_timestamp(
+        src_time: Union[str, datetime],
+        timezone_str="UTC",
+        fmt="%Y-%m-%d %H:%M:%S",
+        return_millisecond: bool = True,
+    ) -> int:
+        """
+        Params
+            timezone_str    - "UTC"             :  0区
+                              "Asia/Shanghai"   : +8区
+        Returns
+            时间戳
+            0 表示失败
+        """
+        try:
+            # 把字符串解析成一个 naive datetime（没有时区信息的时间对象）
+            # ⭐️ naive datetime，没有时区信息（tzinfo=None）
+            # 例如："2021-11-15 00:00:00" → datetime(2021, 11, 15, 0, 0, 0)（没有 tzinfo）
+            if isinstance(src_time, datetime):
+                dt_object = src_time
+            elif isinstance(src_time, str):
+                dt_object = datetime.strptime(src_time, fmt)
+            else:
+                raise ValueError(
+                    f"DatetimeUtil.iso_to_timestamp :: invalid src_time={ src_time }"
+                )
+
+            # 2. 创建时区
+            # pytz.timezone("UTC")，pytz.timezone("Asia/Shanghai")
+            tz = pytz.timezone(timezone_str)
+
+            # 用 tz 给这个时间打上时区标签
+            # dt_with_tz = tz.localize(dt_object) → 得到 2021-11-15 00:00:00+08:00
+            # ⭐️ 2021-11-15 00:00:00 东八区，时间没有变
+            dt_with_tz = tz.localize(dt_object)
+
+            # datetime.timestamp() 返回的是 UTC 时间戳（即 1970-01-01 00:00:00 UTC 到目标时间的秒数）
+            # ⭐️ 也就是说，不管你加了什么时区，它都会自动换算成 0区的绝对秒数
+            # 这个结果与本地电脑的时区无关，在任何电脑上运行，得到的时间戳都是相同的。
+            timestamp = int(
+                dt_with_tz.timestamp()
+            )  # 标记为东八区的 2021-11-15 00:00:00+08:00 的时间戳是 1636905600
+            # 👉 1636905600 这个数，其实对应的 UTC 时间是：
+            # 2021-11-14 16:00:00+00:00
+            # 也就是被标记为东八区后，dt_with_tz（北京时间）比 UTC 快 8 个小时
+
+            if return_millisecond:
+                # 乘以 1000 转换为毫秒
+                timestamp *= 1000
+
+            #
             return timestamp
 
-        timeframeMs = DatetimeUtil.string_timeframe2milliseconds(timeframe)
-        if not timeframeMs:
-            return timestamp
-
-        return int((timestamp // timeframeMs) * timeframeMs)
+        except Exception:
+            return 0

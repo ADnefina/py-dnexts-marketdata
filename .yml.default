@@ -47,3 +47,12 @@ timeframes:
   - timeframe: "5m"
     since: 0
     limit: 1000
+
+#
+# brokers
+#
+brokers:
+  binance:
+    base_url: https://fapi.binance.com
+    api_key: ---
+    api_secret: ---

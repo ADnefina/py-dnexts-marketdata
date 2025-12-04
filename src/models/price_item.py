@@ -12,7 +12,8 @@ class PriceItem:
     timeframe: str
 
     #
-    timestamp: int
+    timestamp: int  #   毫秒级别的时间戳
+    datetime: str  #   yyyy-mm-dd HH:ii:ss 格式的时间字符串
     open: float
     high: float
     low: float
@@ -25,6 +26,7 @@ class PriceItem:
             "exchange": self.exchange,
             "timeframe": self.timeframe,
             "timestamp": self.timestamp,
+            "datetime": self.datetime,
             "open": self.open,
             "high": self.high,
             "low": self.low,
