@@ -21,3 +21,4 @@ pytest-cov==6.2.1
 yfinance==0.2.55
 sqlalchemy==2.0.40
 psycopg2-binary==2.9.10
+binance-futures-connector

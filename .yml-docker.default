@@ -22,9 +22,9 @@ proxies:
 # downloaders
 # ["5m", "15m", "30m", "1h", "4h", "1d", "1w", "1n", "1y"]
 pairs:
-  - exchange: binance
+  - exchange: binance-futures
     pair: BTC/USDT
-  - exchange: binance
+  - exchange: binance-futures
     pair: ETH/USDT
 
 timeframes:

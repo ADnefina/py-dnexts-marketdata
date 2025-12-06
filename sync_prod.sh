@@ -2,9 +2,12 @@
 
 HOST="jp01"
 
+# 获取脚本所在目录
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 rsync -avz --delete \
   --exclude '.yml' \
+  --exclude '.yml-docker' \
   --exclude '.git/' \
   --exclude '.venv/' \
   --exclude '.vscode/' \
@@ -13,7 +16,7 @@ rsync -avz --delete \
   --exclude 'logs/' \
   --exclude 'doc/' \
   --exclude '**/__pycache__/' \
-  /Users/de/dewww/dnexts/py-dnexts-price \
+  "$SCRIPT_DIR" \
   "lqx@$HOST:/home/lqx/dev/dnexts"
 
 echo ""

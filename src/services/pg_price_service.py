@@ -39,7 +39,12 @@ class PgPriceService:
                             ( :pair, :exchange, :timeframe, :timestamp, :open_timestamp, :close_timestamp,  :open_datetime,  :close_datetime, :open, :high, :low, :close, :volume )
                         ON CONFLICT 
                             ( pair, exchange, timeframe, timestamp )
-                        DO UPDATE SET pair = EXCLUDED.pair  -- 💚 并不实际修改数据
+                        DO UPDATE SET 
+                            open   = EXCLUDED.open,     -- 想插入的新值存放在 EXCLUDED 虚拟表中
+                            high   = EXCLUDED.high,
+                            low    = EXCLUDED.low,
+                            close  = EXCLUDED.close,
+                            volume = EXCLUDED.volume
                         RETURNING id                            -- 💚 无论是否有冲突，都会返回 id
                         """
                     ),
