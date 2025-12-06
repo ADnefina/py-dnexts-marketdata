@@ -27,7 +27,7 @@ class PriceBinance:
         method_name = f"{ self.__class__.__name__ }.{ SysUtil.current_method_name() }"
         # U本位永续合约 (UMFutures)
         base_url = YmlConfigUtil.load_string(
-            "brokers.binance.base_url", "https://api.binance.com"
+            "brokers.binance.base_url", "https://fapi.binance.com"
         )
         api_key = YmlConfigUtil.load_string("brokers.binance.api_key", "")
         api_secret = YmlConfigUtil.load_string("brokers.binance.api_secret", "")
@@ -176,6 +176,7 @@ class PriceBinance:
         limit: Optional[int] = 500,
     ) -> Optional[List[Kline]]:
         """
+        https://api.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1765024500000&endTime=1765024799999&limit=1
         Params:
             symbol      - 例如：BTCUSDT
             interval    - K线周期（必须是官方支持的周期），1m, 3m, 5m, 15m, 30m, 1h, 2h, 4h, 6h, 8h, 12h, 1d, 3d, 1w, 1M

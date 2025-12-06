@@ -21,13 +21,6 @@ class PgPriceService:
         if price is None or not isinstance(price, PriceItem):
             raise ValueError(f"PriceService.add_price :: invalid price: {price}")
 
-        #   check if the item already exists
-        existedItem = self.get_price_item(
-            price.pair, price.exchange, price.timeframe, price.timestamp
-        )
-        if existedItem is not None:
-            return False
-
         with get_session() as session:
             with session.begin():  # 自动事务管理
                 res = session.execute(
@@ -163,7 +156,10 @@ class PgPriceService:
     def get_latest_price(
         self, pair: str, exchange: str, timeframe: str
     ) -> Optional[Prices]:
-
+        """
+        Returns:
+            如果超过两条记录返回倒数第二条，如果只有一条记录返回最后一个，否则返回 None
+        """
         if not _.is_string(pair) or _.is_empty(pair):
             raise ValueError(f"PriceService.get_latest_price :: invalid pair: {pair}")
 
@@ -187,14 +183,19 @@ class PgPriceService:
                     Prices.timeframe == timeframe.strip().lower(),
                 )
                 .order_by(Prices.timestamp.desc())
-                .limit(1)
+                .limit(2)
             )
-            row = (
-                session.execute(stmt).scalars().first()
-            )  # .scalars() 返回 ORM 映射对象
-            if row:
-                # row 会自动映射为 Prices
-                return row
+            # .scalars() 返回 ORM 映射对象
+            # row 会自动映射为 Prices
+            rows = session.execute(stmt).scalars().all()
+            if isinstance(rows, list):
+                # 两条或更多时，rows 已经按 timestamp DESC 排序：
+                if len(rows) >= 2:
+                    # rows[1] → 倒数第二个
+                    return rows[1]
+                elif len(rows) == 1:
+                    # rows[0] → 最新
+                    return rows[0]
         #
         return None
 

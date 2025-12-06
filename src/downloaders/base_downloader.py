@@ -65,22 +65,29 @@ class BaseDownloader(AbsDownloader):
         #   递归下载所有数据
         while True:
             try:
-                ohlcv: List[PriceItem] = self.fetch_pairs(pair, timeframe, since, limit)
-                if not ohlcv:
+                ohlcv_list: List[PriceItem] = self.fetch_pairs(
+                    pair, timeframe, since, limit
+                )
+                if not ohlcv_list:
                     print("fetch_all_pairs :: ✅ download complete")
                     break
 
                 #   print( f"ohlcv: {ohlcv}\n\n" )
-                all_ohlcv.extend(ohlcv)
+                all_ohlcv.extend(ohlcv_list)
+
+                #   检查是否已经到了当前时间附近（加一个 buffer，比如一天）
+                spanMs = TimeframeUtil.timeframe2milliseconds(timeframe=timeframe)
 
                 #   更新新的开始时间
-                since = ohlcv[-1].timestamp
+                if len(ohlcv_list) >= 2:
+                    since = ohlcv_list[-2].timestamp
+                    spanMs = spanMs * 2
+                else:
+                    since = ohlcv_list[-1].timestamp
 
                 #   当前时间的毫秒时间戳
                 now_milliseconds = int(time.time() * 1000)
 
-                #   检查是否已经到了当前时间附近（加一个 buffer，比如一天）
-                spanMs = TimeframeUtil.timeframe2milliseconds(timeframe=timeframe)
                 if since >= now_milliseconds - spanMs:
                     print("fetch_all_pairs :: 🦄 Reached recent data, done.")
                     break
@@ -146,7 +153,10 @@ class BaseDownloader(AbsDownloader):
                     self.priceService.add_price(price=ohlcv_item)
                     priceDatetime = DatetimeUtil.format_timestamp(ohlcv_item.timestamp)
                     print(
-                        f"[{ priceDatetime }] exchange: { self.exchange }, timestamp : { ohlcv_item.timestamp }, timeframe : { ohlcv_item.timeframe }, pair : { ohlcv_item.pair }, open : { ohlcv_item.open}, close : { ohlcv_item.close }"
+                        f"[{ priceDatetime }] "
+                        f"exchange: { self.exchange }, timestamp : { ohlcv_item.timestamp }, timeframe : { ohlcv_item.timeframe }, pair : { ohlcv_item.pair }, "
+                        f"open : { ohlcv_item.open }, high : { ohlcv_item.high }, low : { ohlcv_item.low }, close : { ohlcv_item.close }, "
+                        f"volume : { ohlcv_item.volume }"
                     )
 
             return ohlcv_list
