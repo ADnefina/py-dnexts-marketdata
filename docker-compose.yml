@@ -4,6 +4,7 @@ services:
   dnexts-price:
     build: .
     container_name: dnexts-price
+    platform: linux/amd64
     environment:
       - INTERVAL=5   # 每 5 秒执行一次
     restart: always   # 自动重启保证长期运行

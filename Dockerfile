@@ -1,5 +1,7 @@
 # 使用 Python 3.13 官方镜像
-FROM python:3.13-slim
+#FROM python:3.13-slim
+# FROM python:3.11-slim
+FROM --platform=linux/amd64 python:3.11-slim
 
 WORKDIR /app
 
@@ -15,7 +17,11 @@ COPY requirements.txt /app/
 
 # 安装 Python 包
 RUN pip install --no-cache-dir -r requirements.txt
-
+# RUN pip install --no-cache-dir -r requirements.txt \
+#     -i https://mirrors.aliyun.com/pypi/simple/ \
+#     --trusted-host mirrors.aliyun.com \
+#     --default-timeout=100 \
+#     --retries=10
 
 # 拷贝代码
 COPY runner.sh /app/

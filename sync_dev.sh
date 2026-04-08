@@ -1,8 +1,10 @@
 #!/bin/bash
 
-USER="next"
+USER="dnext"
 HOST="next"
 
+# 获取脚本所在目录
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 rsync -avz --delete \
   --exclude '.yml' \
@@ -14,8 +16,8 @@ rsync -avz --delete \
   --exclude 'logs/' \
   --exclude 'doc/' \
   --exclude '**/__pycache__/' \
-  /Users/de/dewww/dnexts/py-dnexts-price \
-  "$USER@$HOST:/Users/next/dev"
+  "$SCRIPT_DIR" \
+  "$USER@$HOST:/Users/dnext/dev"
 
 echo ""
 echo "✅ Files have been synced to $HOST server."
