@@ -68,7 +68,11 @@ class BaseDownloader(AbsDownloader):
                 ohlcv_list: List[PriceItem] = self.fetch_pairs(
                     pair, timeframe, since, limit
                 )
-                if not ohlcv_list:
+                if ohlcv_list is None:
+                    print("fetch_all_pairs :: ❌ download failed")
+                    break
+
+                if len(ohlcv_list) == 0:
                     print("fetch_all_pairs :: ✅ download complete")
                     break
 

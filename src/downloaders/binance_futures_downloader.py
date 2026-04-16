@@ -128,6 +128,12 @@ class BinanceFuturesDownloader(BaseDownloader):
                 end_time=None,
                 limit=limit,
             )
+            if ohlcv_list is None:
+                LogUtil.warning(
+                    f"{ method_name } :: failed to fetch klines, pair={ pair }, timeframe={ timeframe }, since={ since }, limit={ limit }"
+                )
+                return None
+
             return [
                 PriceItem(
                     **ohlcv_item.model_dump(),

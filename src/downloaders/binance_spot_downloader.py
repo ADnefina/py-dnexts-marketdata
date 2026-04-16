@@ -131,6 +131,12 @@ class BinanceSpotDownloader(BaseDownloader):
 
         try:
             ohlcv_list = self.downloader.fetch_ohlcv(pair, timeframe, since, limit)
+            if ohlcv_list is None:
+                LogUtil.warning(
+                    f"{ method_name } :: failed to fetch klines, pair={ pair }, timeframe={ timeframe }, since={ since }, limit={ limit }"
+                )
+                return None
+
             return [
                 PriceItem(
                     pair=pair,
